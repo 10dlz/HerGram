@@ -1,0 +1,65 @@
+HerGram Clean Source-Available Read-Only License (All Rights Reserved)
+Version 1.0 — November 2026
+
+Copyright (c) 2026 @dlz10.xyz (dlz10 / HerGram). All Rights Reserved.
+SPDX-License-Identifier: LicenseRef-HerGram-AllRightsReserved-ReadOnly
+
+IMPORTANT — READ CAREFULLY BEFORE ACCESSING OR VIEWING THIS REPOSITORY:
+
+This software, first-party source code, integration hooks, build tools,
+documentation, visual assets, icons, cat mascots, designs, and any
+associated materials in this repository (collectively, the "HerGram Work")
+are proprietary and strictly source-available works owned exclusively by
+@dlz10.xyz ("Licensor").
+
+THIS IS NOT OPEN-SOURCE SOFTWARE FOR REUSE AND NOT MIT/PERMISSIVE CODE.
+By viewing, accessing, cloning, downloading, or inspecting any part of
+this repository, you expressly agree to be bound by every term below.
+
+1. STRICTLY LIMITED PERMITTED USE (VIEW & READ-ONLY INSPECTION)
+Licensor grants you a revocable, non-exclusive, non-transferable,
+non-sublicensable permission SOLELY to:
+  (a) View and read the HerGram Work on the official GitHub repository,
+      official HerGram website, or an authorized local read-only copy
+      solely for passive code inspection; and
+  (b) Verify static security properties or verify release authenticity
+      against official HerGram APK releases published by dlz10.
+
+2. STRICTLY PROHIBITED ACTIONS (ZERO REUSE / ZERO VIBE-CODING)
+Without prior explicit written permission signed by @dlz10.xyz, you are
+STRICTLY PROHIBITED from doing any of the following, in whole or in part:
+  (a) Copying, extracting, porting, translating, obfuscating, or adapting
+      any source file, UI layout, class, algorithm, Firebase sync schema,
+      script, vector icon, or cat mascot asset into another project;
+  (b) Using AI assistants, LLMs, code-generation agents, or automated
+      refactoring ("vibe-coding") to rewrite, clone, rebrand, or derive
+      an alternative Telegram fork or mod from this repository;
+  (c) Modifying, forking, compiling, packaging, or publishing unauthorized
+      builds or APKs derived from this repository;
+  (d) Training, fine-tuning, prompting, indexing, or evaluating any AI/ML
+      model or dataset using any file, image, or text from this repository;
+  (e) Removing, altering, or obscuring copyright headers, @dlz10.xyz
+      notices, HerGram branding, channel links (@HerDlz10), or this License;
+  (f) Commercial use, paid redistribution, mirror hosting, or re-uploading
+      any release binary under another brand or developer handle.
+
+3. VISUAL ASSETS, ICONS & MASCOTS (EXCLUSIVE RIGHTS)
+All icons (including the 12-wave scalloped "H" HerGram emblem and all 6
+HerMax launcher variants), Duotone UI components, and the 4 custom HerMax
+kitty mascot artworks in assets/cats/ are exclusive proprietary works of
+@dlz10.xyz. Zero rights are granted to extract or reuse any artwork.
+
+4. UPSTREAM TELEGRAM GPLv2 BASE BOUNDARY
+HerGram is an independent client modification built to run alongside the
+upstream Telegram for Android source tree (github.com/DrKLO/Telegram),
+which remains governed by its own GNU GPLv2 license under upstream's
+original terms. Nothing in this License limits your upstream rights under
+GPLv2 to unmodified Telegram code obtained directly from DrKLO/Telegram.
+All original HerGram first-party modules (xyz.dlz10.hergram), custom
+tools, documentation, branding, icons, and mascot assets created by
+@dlz10.xyz are strictly reserved under Sections 1–3 above.
+
+5. NO WARRANTY & AUTOMATIC TERMINATION
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. ANY
+BREACH OF SECTIONS 1, 2, OR 3 AUTOMATICALLY AND IMMEDIATELY TERMINATES
+ALL PERMISSIONS TO VIEW OR POSSESS THIS REPOSITORY.

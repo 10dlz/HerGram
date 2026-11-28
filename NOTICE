@@ -1,0 +1,30 @@
+HerGram — Legal & Attribution Notice
+Copyright (c) 2026 @dlz10.xyz (dlz10 / HerGram). All Rights Reserved.
+SPDX-License-Identifier: LicenseRef-HerGram-AllRightsReserved-ReadOnly
+
+1. PROPRIETARY SOURCE-AVAILABLE CODEBASE
+All first-party source code, modules, documentation, scripts, tools,
+and visual assets authored for HerGram — including:
+  - src/xyz/dlz10/hergram/*
+  - assets/cats/* (4 HerMax kitty mascots)
+  - assets/icons/* & res/* (HerGram scalloped H icons and vector UI)
+  - tools/badge_admin.py & tools/*
+  - docs/*, README.md, LICENSE, VERSION
+are the exclusive intellectual property of @dlz10.xyz (dlz10) and are
+protected under the terms in LICENSE (All Rights Reserved — Read-Only).
+
+Copying, forking, compiling, rebranding, automated AI rewriting
+("vibe-coding"), LLM dataset ingestion, and unauthorized APK distribution
+are strictly forbidden.
+
+2. TRADEMARKS & COMMUNITY CHANNELS
+"HerGram", "HerMax", "@dlz10", "@dlz10.xyz", and "@HerDlz10" are the
+exclusive brand marks and official distribution channels of the author:
+  - Channel: https://t.me/HerDlz10
+  - Developer: @dlz10
+
+3. UPSTREAM TELEGRAM ANDROID BASE
+Unmodified Telegram for Android source files (github.com/DrKLO/Telegram)
+are external upstream code governed by their own GNU GPLv2 license in
+that upstream repository. Only integration hook diffs in patch/ link to
+the HerGram runtime.

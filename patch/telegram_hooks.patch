@@ -1,0 +1,1180 @@
+diff --git a/TMessagesProj/google-services.json b/TMessagesProj/google-services.json
+index 640e841b..0468405b 100644
+--- a/TMessagesProj/google-services.json
++++ b/TMessagesProj/google-services.json
+@@ -68,7 +68,7 @@
+       "client_info": {
+         "mobilesdk_app_id": "1:760348033671:android:7396e651423888c3f66e22",
+         "android_client_info": {
+-          "package_name": "org.telegram.messenger.web"
++          "package_name": "xyz.dlz10.hergram"
+         }
+       },
+       "oauth_client": [
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+index 5405be7f..334fbc7d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+@@ -353,6 +353,8 @@ public class ApplicationLoader extends Application {
+         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+ 
+         LauncherIconController.tryFixLauncherIconIfNeeded();
++        xyz.dlz10.hergram.HerCloudBadges.ensureSynced();
++        xyz.dlz10.hergram.HerAntiDelete.loadIfNeeded();
+         ProxyRotationController.init();
+ 
+         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+index 4ed7e649..a3c16637 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+@@ -22,7 +22,7 @@ public class BuildVars {
+     public static boolean LOGS_ENABLED = BuildConfig.DEBUG_VERSION;
+     public static boolean DEBUG_PRIVATE_VERSION = BuildConfig.DEBUG_PRIVATE_VERSION;
+     public static boolean USE_CLOUD_STRINGS = true;
+-    public static boolean CHECK_UPDATES = true;
++    public static boolean CHECK_UPDATES = false;
+     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
+     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
+ 
+@@ -30,7 +30,7 @@ public class BuildVars {
+     public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";
+ 
+     // SafetyNet key for Google Identity SDK, set it to empty to disable
+-    public static String SAFETYNET_KEY = "AIzaSyDqt8P-7F7CPCseMkOiVRgb1LY8RN1bvH8";
++    public static String SAFETYNET_KEY = "";
+     public static String PLAYSTORE_APP_URL = "https://play.google.com/store/apps/details?id=org.telegram.messenger";
+     public static String HUAWEI_STORE_URL = "https://appgallery.huawei.com/app/C101184875";
+     public static String GOOGLE_AUTH_CLIENT_ID = "760348033671-81kmi3pi84p11ub8hp9a1funsv0rn2p9.apps.googleusercontent.com";
+@@ -38,10 +38,10 @@ public class BuildVars {
+     public static String HUAWEI_APP_ID = "101184875";
+ 
+     // You can use this flag to disable Google Play Billing (If you're making fork and want it to be in Google Play)
+-    public static boolean IS_BILLING_UNAVAILABLE = false;
++    public static boolean IS_BILLING_UNAVAILABLE = true;
+ 
+     // works only on official app ids, disable on your forks
+-    public static boolean SUPPORTS_PASSKEYS = true;
++    public static boolean SUPPORTS_PASSKEYS = false;
+ 
+     static {
+         if (ApplicationLoader.applicationContext != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/CaptchaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/CaptchaController.java
+index 20e87724..2667ca03 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/CaptchaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/CaptchaController.java
+@@ -34,9 +34,19 @@ public class CaptchaController {
+         }
+ 
+         public HashSet<Integer> requestTokens = new HashSet<>();
++        private final java.util.concurrent.atomic.AtomicBoolean completed = new java.util.concurrent.atomic.AtomicBoolean(false);
++        public Runnable timeoutRunnable;
+ 
+         public void done(String token) {
+-            currentRequests.remove(this.hashCode());
++            if (!completed.compareAndSet(false, true)) {
++                return;
++            }
++            if (timeoutRunnable != null) {
++                AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
++            }
++            if (currentRequests != null) {
++                currentRequests.remove(this.hashCode());
++            }
+             int[] requestTokens = new int[this.requestTokens.size()];
+             int i = 0;
+             for (Integer requestTokenI : this.requestTokens) {
+@@ -61,6 +71,7 @@ public class CaptchaController {
+         }
+         r = new Request(currentAccount, action, key_id);
+         r.requestTokens.add(requestToken);
++        currentRequests.put(key, r);
+         final Request finalRequest = r;
+ 
+         final Activity activity = AndroidUtilities.getActivity();
+@@ -70,26 +81,37 @@ public class CaptchaController {
+             return;
+         }
+ 
+-        Recaptcha.getTasksClient(activity.getApplication(), key_id)
+-            .addOnSuccessListener(client -> {
+-                client.executeTask(getAction(action))
+-                    .addOnSuccessListener(token -> {
+-                        FileLog.d("CaptchaController: got token for {action="+action+", key_id="+key_id+"}: " + token);
+-                        if (token == null) {
+-                            finalRequest.done("RECAPTCHA_FAILED_TOKEN_NULL");
+-                        } else {
+-                            finalRequest.done(token);
+-                        }
+-                    })
+-                    .addOnFailureListener(e -> {
+-                        FileLog.e("CaptchaController: executeTask failure", e);
+-                        finalRequest.done("RECAPTCHA_FAILED_TASK_EXCEPTION_" + formatException(e));
+-                    });
+-            })
+-            .addOnFailureListener(e -> {
+-                FileLog.e("CaptchaController: getTasksClient failure", e);
+-                finalRequest.done("RECAPTCHA_FAILED_GETCLIENT_EXCEPTION_" + formatException(e));
+-            });
++        finalRequest.timeoutRunnable = () -> {
++            FileLog.e("CaptchaController: timed out after 6000ms for {action=" + action + ", key_id=" + key_id + "}");
++            finalRequest.done("RECAPTCHA_FAILED_TIMEOUT");
++        };
++        AndroidUtilities.runOnUIThread(finalRequest.timeoutRunnable, 6000);
++
++        try {
++            Recaptcha.getTasksClient(activity.getApplication(), key_id)
++                .addOnSuccessListener(client -> {
++                    client.executeTask(getAction(action))
++                        .addOnSuccessListener(token -> {
++                            FileLog.d("CaptchaController: got token for {action="+action+", key_id="+key_id+"}: " + token);
++                            if (token == null) {
++                                finalRequest.done("RECAPTCHA_FAILED_TOKEN_NULL");
++                            } else {
++                                finalRequest.done(token);
++                            }
++                        })
++                        .addOnFailureListener(e -> {
++                            FileLog.e("CaptchaController: executeTask failure", e);
++                            finalRequest.done("RECAPTCHA_FAILED_TASK_EXCEPTION_" + formatException(e));
++                        });
++                })
++                .addOnFailureListener(e -> {
++                    FileLog.e("CaptchaController: getTasksClient failure", e);
++                    finalRequest.done("RECAPTCHA_FAILED_GETCLIENT_EXCEPTION_" + formatException(e));
++                });
++        } catch (Throwable e) {
++            FileLog.e("CaptchaController: throwable", e);
++            finalRequest.done("RECAPTCHA_FAILED_THROWABLE_" + (e instanceof Exception ? formatException((Exception) e) : "ERR"));
++        }
+     }
+ 
+     private static RecaptchaAction getAction(String action) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+index 0a607423..cf18010b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+@@ -1410,7 +1410,14 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+                                     if (roundRadius[0] == 0) {
+                                         canvas.drawRect(roundRect, roundPaint);
+                                     } else {
+-                                        canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
++                                        if (xyz.dlz10.hergram.HerAvatarKit.isCustomAvatarShape(roundRect.width(), roundRect.height(), roundRadius[0])) {
++                                            canvas.save();
++                                            xyz.dlz10.hergram.HerAvatarKit.clipCanvasIfNeeded(canvas, roundRect.centerX(), roundRect.centerY(), roundRect.width() * 0.5f, roundRect.height() * 0.5f, true);
++                                            canvas.drawRect(roundRect, roundPaint);
++                                            canvas.restore();
++                                        } else {
++                                            canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
++                                        }
+                                     }
+                                 }
+                             } catch (Exception e) {
+@@ -1526,7 +1533,14 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+                                             canvas.drawRect(roundRect, roundPaint);
+                                         }
+                                     } else {
+-                                        canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
++                                        if (xyz.dlz10.hergram.HerAvatarKit.isCustomAvatarShape(roundRect.width(), roundRect.height(), roundRadius[0])) {
++                                            canvas.save();
++                                            xyz.dlz10.hergram.HerAvatarKit.clipCanvasIfNeeded(canvas, roundRect.centerX(), roundRect.centerY(), roundRect.width() * 0.5f, roundRect.height() * 0.5f, true);
++                                            canvas.drawRect(roundRect, roundPaint);
++                                            canvas.restore();
++                                        } else {
++                                            canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
++                                        }
+                                     }
+                                 }
+                             } catch (Exception e) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 91faf802..a5b2f338 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -19538,6 +19538,12 @@ public class MessagesController extends BaseController implements NotificationCe
+                 });
+ 
+                 boolean isDialogCreated = createdDialogIds.contains(message.dialog_id);
++                if (xyz.dlz10.hergram.HerPrefs.editHistory()) {
++                    MessageObject prevObj = dialogMessagesByIds.get(message.id);
++                    if (prevObj != null && prevObj.messageOwner != null && prevObj.messageOwner.message != null && !prevObj.messageOwner.message.equals(message.message)) {
++                        xyz.dlz10.hergram.HerEditHistory.captureBeforeEdit(currentAccount, message.dialog_id, message.id, prevObj.messageOwner.message);
++                    }
++                }
+                 MessageObject obj = new MessageObject(currentAccount, message, usersDict, chatsDict, isDialogCreated, isDialogCreated);
+                 getTranslateController().invalidateTranslation(obj);
+ 
+@@ -21145,42 +21151,76 @@ public class MessagesController extends BaseController implements NotificationCe
+                 }
+             }
+             if (deletedMessagesFinal != null) {
+-                for (int a = 0, size = deletedMessagesFinal.size(); a < size; a++) {
+-                    long dialogId = deletedMessagesFinal.keyAt(a);
+-                    ArrayList<Integer> arrayList = deletedMessagesFinal.valueAt(a);
+-                    if (arrayList == null) {
+-                        continue;
+-                    }
+-                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+-                    if (dialogId == 0) {
+-                        for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
+-                            Integer id = arrayList.get(b);
+-                            MessageObject obj = dialogMessagesByIds.get(id);
+-                            if (obj != null) {
+-                                if (BuildVars.LOGS_ENABLED) {
+-                                    FileLog.d("mark messages " + obj.getId() + " deleted");
++                if (xyz.dlz10.hergram.HerPrefs.antiDelete()) {
++                    for (int a = 0, size = deletedMessagesFinal.size(); a < size; a++) {
++                        long dialogId = deletedMessagesFinal.keyAt(a);
++                        ArrayList<Integer> arrayList = deletedMessagesFinal.valueAt(a);
++                        if (arrayList == null) {
++                            continue;
++                        }
++                        if (dialogId == 0) {
++                            for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
++                                Integer id = arrayList.get(b);
++                                MessageObject obj = dialogMessagesByIds.get(id);
++                                if (obj != null) {
++                                    ArrayList<Integer> single = new ArrayList<>(1);
++                                    single.add(id);
++                                    xyz.dlz10.hergram.HerAntiDelete.recordDeleted(currentAccount, obj.getDialogId(), single);
++                                    obj.forceUpdate = true;
++                                }
++                            }
++                        } else {
++                            xyz.dlz10.hergram.HerAntiDelete.recordDeleted(currentAccount, dialogId, arrayList);
++                            ArrayList<MessageObject> objs = dialogMessage.get(dialogId);
++                            if (objs != null) {
++                                for (int i = 0; i < objs.size(); ++i) {
++                                    MessageObject obj = objs.get(i);
++                                    if (obj != null && arrayList.contains(obj.getId())) {
++                                        obj.forceUpdate = true;
++                                    }
+                                 }
+-                                obj.deleted = true;
+                             }
+                         }
+-                    } else {
+-                        ArrayList<MessageObject> objs = dialogMessage.get(dialogId);
+-                        if (objs != null) {
+-                            for (int i = 0; i < objs.size(); ++i) {
+-                                MessageObject obj = objs.get(i);
++                    }
++                    updateMask |= UPDATE_MASK_CHAT;
++                } else {
++                    for (int a = 0, size = deletedMessagesFinal.size(); a < size; a++) {
++                        long dialogId = deletedMessagesFinal.keyAt(a);
++                        ArrayList<Integer> arrayList = deletedMessagesFinal.valueAt(a);
++                        if (arrayList == null) {
++                            continue;
++                        }
++                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
++                        if (dialogId == 0) {
++                            for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
++                                Integer id = arrayList.get(b);
++                                MessageObject obj = dialogMessagesByIds.get(id);
+                                 if (obj != null) {
+-                                    for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
+-                                        if (obj.getId() == arrayList.get(b)) {
+-                                            obj.deleted = true;
+-                                            break;
++                                    if (BuildVars.LOGS_ENABLED) {
++                                        FileLog.d("mark messages " + obj.getId() + " deleted");
++                                    }
++                                    obj.deleted = true;
++                                }
++                            }
++                        } else {
++                            ArrayList<MessageObject> objs = dialogMessage.get(dialogId);
++                            if (objs != null) {
++                                for (int i = 0; i < objs.size(); ++i) {
++                                    MessageObject obj = objs.get(i);
++                                    if (obj != null) {
++                                        for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
++                                            if (obj.getId() == arrayList.get(b)) {
++                                                obj.deleted = true;
++                                                break;
++                                            }
+                                         }
+                                     }
+                                 }
+                             }
+                         }
+                     }
++                    getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessagesFinal, false);
+                 }
+-                getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessagesFinal, false);
+             }
+             if (deletedQuickRepliesMessagesFinal != null) {
+                 for (int a = 0, size = deletedQuickRepliesMessagesFinal.size(); a < size; a++) {
+@@ -21264,7 +21304,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                 getMessagesStorage().markMessagesContentAsRead(key, arrayList, currentTime2, markContentAsReadMessagesDate);
+             }
+         }
+-        if (deletedMessages != null) {
++        if (deletedMessages != null && !xyz.dlz10.hergram.HerPrefs.antiDelete()) {
+             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
+                 long key = deletedMessages.keyAt(a);
+                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
+index 77f94f76..77882a75 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
+@@ -296,6 +296,7 @@ public class Browser {
+         if (context == null || uri == null) {
+             return;
+         }
++        uri = Uri.parse(xyz.dlz10.hergram.HerCleanLinks.clean(uri.toString()));
+         final int currentAccount = UserConfig.selectedAccount;
+         boolean[] forceBrowser = new boolean[]{false};
+         boolean internalUri = isInternalUri(uri, forceBrowser);
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 778af485..095351da 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -1523,37 +1523,52 @@ public class ConnectionsManager extends BaseController {
+         AndroidUtilities.runOnUIThread(() -> {
+             long start = System.currentTimeMillis();
+             FileLog.d("account"+currentAccount+": server requests integrity classic check with project = "+project+" nonce = " + nonce);
+-            IntegrityManager integrityManager = IntegrityManagerFactory.create(ApplicationLoader.applicationContext);
+-            final long project_id;
++            final java.util.concurrent.atomic.AtomicBoolean completed = new java.util.concurrent.atomic.AtomicBoolean(false);
++            final Runnable timeoutRunnable = () -> {
++                if (completed.compareAndSet(false, true)) {
++                    FileLog.e("account"+currentAccount+": integrity check timed out after 5000ms");
++                    native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_TIMEOUT");
++                }
++            };
++            AndroidUtilities.runOnUIThread(timeoutRunnable, 5000);
+             try {
+-                project_id = Long.parseLong(project);
+-            } catch (Exception e) {
+-                FileLog.d("account"+currentAccount+": integrity check failes to parse project id");
+-                native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_EXCEPTION_NOPROJECT");
+-                return;
+-            }
+-            Task<IntegrityTokenResponse> integrityTokenResponse = integrityManager.requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).setCloudProjectNumber(project_id).build());
+-            integrityTokenResponse
+-                .addOnSuccessListener(r -> {
+-                    final String token = r.token();
+-
+-                    if (token == null) {
+-                        FileLog.e("account"+currentAccount+": integrity check gave null token in " + (System.currentTimeMillis() - start) + "ms");
+-                        native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_EXCEPTION_NULL");
+-                        return;
+-                    }
+-
+-                    FileLog.d("account"+currentAccount+": integrity check successfully gave token: " + token + " in " + (System.currentTimeMillis() - start) + "ms");
+-                    try {
+-                        native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, token);
+-                    } catch (Exception e) {
+-                        FileLog.e("receivedIntegrityCheckClassic failed", e);
+-                    }
+-                })
+-                .addOnFailureListener(e -> {
+-                    FileLog.e("account"+currentAccount+": integrity check failed to give a token in " + (System.currentTimeMillis() - start) + "ms", e);
++                IntegrityManager integrityManager = IntegrityManagerFactory.create(ApplicationLoader.applicationContext);
++                final long project_id = Long.parseLong(project);
++                Task<IntegrityTokenResponse> integrityTokenResponse = integrityManager.requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).setCloudProjectNumber(project_id).build());
++                integrityTokenResponse
++                    .addOnSuccessListener(r -> {
++                        AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
++                        if (!completed.compareAndSet(false, true)) {
++                            return;
++                        }
++                        final String token = r != null ? r.token() : null;
++                        if (token == null) {
++                            FileLog.e("account"+currentAccount+": integrity check gave null token in " + (System.currentTimeMillis() - start) + "ms");
++                            native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_EXCEPTION_NULL");
++                            return;
++                        }
++                        FileLog.d("account"+currentAccount+": integrity check successfully gave token: " + token + " in " + (System.currentTimeMillis() - start) + "ms");
++                        try {
++                            native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, token);
++                        } catch (Exception e) {
++                            FileLog.e("receivedIntegrityCheckClassic failed", e);
++                        }
++                    })
++                    .addOnFailureListener(e -> {
++                        AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
++                        if (!completed.compareAndSet(false, true)) {
++                            return;
++                        }
++                        FileLog.e("account"+currentAccount+": integrity check failed to give a token in " + (System.currentTimeMillis() - start) + "ms", e);
++                        native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_EXCEPTION_" + LoginActivity.errorString(e));
++                    });
++            } catch (Throwable e) {
++                AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
++                if (completed.compareAndSet(false, true)) {
++                    FileLog.e("account"+currentAccount+": integrity check threw exception", e);
+                     native_receivedIntegrityCheckClassic(currentAccount, requestToken, nonce, "PLAYINTEGRITY_FAILED_EXCEPTION_" + LoginActivity.errorString(e));
+-                });
++                }
++            }
+         });
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index b56ee0d8..8ee2d9fa 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -8991,6 +8991,10 @@ public class Theme {
+     }
+ 
+     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
++        return xyz.dlz10.hergram.HerTheme.mapColor(key, getColorInternal(key, isDefault, ignoreAnimation));
++    }
++
++    private static int getColorInternal(int key, boolean[] isDefault, boolean ignoreAnimation) {
+         if (!ignoreAnimation && animatingColors != null) {
+             int index = animatingColors.indexOfKey(key);
+             if (index >= 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index bc0affb0..bd9d4e61 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -18560,6 +18560,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
+             }
+         }
++        if (xyz.dlz10.hergram.HerAntiDelete.isDeleted(currentAccount, currentMessageObject.getDialogId(), currentMessageObject.getId())) {
++            currentTimeString = TextUtils.concat("[Удалено] ", currentTimeString);
++        }
+         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
+             timeWidth -= dp(8);
+@@ -18955,7 +18958,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             if (adminString != null) {
+                 nameWidth -= dp(8);
+             }
+-            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth - (viaBot ? viaWidth : 0), TextUtils.TruncateAt.END);
++            int herBadgeW = (needAuthorName && messageObject != null && messageObject.getFromChatId() != 0) ? xyz.dlz10.hergram.HerCloudBadges.badgeWidth(Theme.chat_namePaint, messageObject.getFromChatId()) : 0;
++            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, Math.max(0, nameWidth + additionalWidth - (viaBot ? viaWidth : 0) - herBadgeW), TextUtils.TruncateAt.END);
+ 
+             if (viaGuestBot) {
+                 int colorKey;
+@@ -19012,8 +19016,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 }
+                 nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth, TextUtils.TruncateAt.END);
+             }
++            if (herBadgeW > 0) {
++                nameStringFinal = xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), nameStringFinal, messageObject.getFromChatId());
++            }
+             try {
+-                nameLayout = new StaticLayout(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
++                nameLayout = new StaticLayout(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth + herBadgeW + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                 if (nameLayout.getLineCount() > 0) {
+                     nameWidth = nameLayoutWidth = (int) Math.ceil(nameLayout.getLineWidth(0));
+                     if (!messageObject.isAnyKindOfSticker()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+index 0fae7fdd..627182bc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+@@ -2384,6 +2384,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+         }
+         try {
+             int ellipsizeWidth = nameWidth - dp(12);
++            ellipsizeWidth -= xyz.dlz10.hergram.HerCloudBadges.badgeWidth(Theme.dialogs_namePaint[paintIndex], currentDialogId);
++            String herStreakText = xyz.dlz10.hergram.HerStreaks.badgeText(currentAccount, currentDialogId);
++            if (herStreakText != null) {
++                ellipsizeWidth -= (int) Math.ceil(Theme.dialogs_namePaint[paintIndex].measureText(herStreakText));
++            }
+             if (ellipsizeWidth < 0) {
+                 ellipsizeWidth = 0;
+             }
+@@ -2403,6 +2408,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+                 nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END);
+             }
+             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.dialogs_namePaint[paintIndex].getFontMetricsInt(), false);
++            if (herStreakText != null) {
++                nameStringFinal = TextUtils.concat(nameStringFinal, herStreakText);
++            }
++            nameStringFinal = xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), nameStringFinal, currentDialogId);
+             if (message != null && message.hasHighlightedWords()) {
+                 CharSequence s = AndroidUtilities.highlightText(nameStringFinal, message.highlightedWords, resourcesProvider);
+                 if (s != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 87afb394..170466f1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -1253,6 +1253,7 @@ public class ChatActivity extends BaseFragment implements
+     public final static int OPTION_FACT_CHECK = 106;
+     public final static int OPTION_EDIT_PRICE = 107;
+     public final static int OPTION_GIFT = 108;
++    public final static int OPTION_HERGRAM_EDIT_HISTORY = 199;
+     public final static int OPTION_EDIT_TODO = 109;
+     public final static int OPTION_ADD_TO_TODO = 110;
+ 
+@@ -2036,6 +2037,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+         @Override
+         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
++            xyz.dlz10.hergram.HerStreaks.bumpActivityToday(currentAccount, dialog_id);
+             if (chatListItemAnimator != null) {
+                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
+                 if (chatActivityEnterViewAnimateFromTop != 0) {
+@@ -4215,6 +4217,16 @@ public class ChatActivity extends BaseFragment implements
+         avatarContainer.premiumIconHiddable = true;
+         avatarContainer.allowDrawStories = dialog_id < 0 && !isTopic;
+         avatarContainer.setClipChildren(false);
++        if (avatarContainer.getSubtitleTextView() != null) {
++            avatarContainer.getSubtitleTextView().setOnLongClickListener(v -> {
++                if (xyz.dlz10.hergram.HerPrefs.streaksEnabled() && getParentActivity() != null) {
++                    CharSequence title = avatarContainer.getTitleTextView() != null ? avatarContainer.getTitleTextView().getText() : "";
++                    xyz.dlz10.hergram.HerStreaks.showStreakDialog(getParentActivity(), currentAccount, dialog_id, title.toString());
++                    return true;
++                }
++                return false;
++            });
++        }
+         updateTopicTitleIcon();
+         if (inPreviewMode || inBubbleMode || isInsideContainer) {
+             avatarContainer.setOccupyStatusBar(false);
+@@ -34088,6 +34100,12 @@ public class ChatActivity extends BaseFragment implements
+                 selectedObjectToEditCaption = null;
+                 break;
+             }
++            case OPTION_HERGRAM_EDIT_HISTORY: {
++                xyz.dlz10.hergram.HerEditHistory.showSheet(getParentActivity(), selectedObject);
++                selectedObject = null;
++                selectedObjectGroup = null;
++                break;
++            }
+             case OPTION_EDIT_PRICE: {
+                 final MessageObject msg = selectedObject;
+                 TLRPC.TL_messageMediaPaidMedia paidMedia = (TLRPC.TL_messageMediaPaidMedia) selectedObject.messageOwner.media;
+@@ -46738,6 +46756,11 @@ public class ChatActivity extends BaseFragment implements
+             options.add(OPTION_WELCOME_REVERT);
+             icons.add(R.drawable.outline_revert_24);
+         }
++        if (selectedObject != null && xyz.dlz10.hergram.HerEditHistory.hasHistory(selectedObject)) {
++            items.add("История изменений");
++            options.add(OPTION_HERGRAM_EDIT_HISTORY);
++            icons.add(R.drawable.hergram_ic_history);
++        }
+     }
+ 
+     private boolean showWelcomeMessageRevertOption(MessageObject messageObject) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+index 88fe6a16..9a432a53 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+@@ -1728,6 +1728,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
+                     }
+                 }
+             }, false);
++        } else if (id == 199) {
++            xyz.dlz10.hergram.HerLyrics.showLyricsSheet(getContext(), messageObject.getMusicAuthor(), messageObject.getMusicTitle());
+         } else if (id == 8) {
+             new SelectAudioAlert(getContext(), true, null, audio -> {
+                 if (audio == null || savedMusicList == null) return;
+@@ -2908,6 +2910,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
+             o.dismiss();
+             onSubItemClick(7);
+         });
++        o.add(R.drawable.hergram_ic_lyrics, "Текст песни (Lyrics)", () -> {
++            o.dismiss();
++            onSubItemClick(199);
++        });
+         o.setTranslationY(dp(64));
+         o.show();
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
+index 99f85576..2dc52092 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
+@@ -588,7 +588,12 @@ public class AvatarDrawable extends Drawable {
+                 canvas.save();
+                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
+             }
+-            if (roundRadius > 0) {
++            if (xyz.dlz10.hergram.HerPrefs.avatarShape() != xyz.dlz10.hergram.HerPrefs.SHAPE_CIRCLE && roundRadius == 0 && size > 0) {
++                canvas.save();
++                xyz.dlz10.hergram.HerAvatarKit.clipCanvasIfNeeded(canvas, size / 2.0f, size / 2.0f, size / 2.0f, size / 2.0f, true);
++                canvas.drawRect(0, 0, size, size, backgroundPaint);
++                canvas.restore();
++            } else if (roundRadius > 0) {
+                 AndroidUtilities.rectTmp.set(0, 0, size, size);
+                 canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
+             } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 16a3823b..cd5e804e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -5807,8 +5807,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+         messageEditText.setInputType(commonInputType = (messageEditText.getInputType() | EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES | EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE));
+         updateFieldHint(false);
+         messageEditText.setSingleLine(false);
+-        messageEditText.setMaxLines(6);
+-        messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
++        messageEditText.setMaxLines(xyz.dlz10.hergram.HerPrefs.inputMaxLines());
++        messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, xyz.dlz10.hergram.HerPrefs.inputTextSize());
+         messageEditText.setGravity(Gravity.BOTTOM);
+         messageEditText.setPadding(0, dp(9), 0, dp(10));
+         messageEditText.setBackgroundDrawable(null);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+index cf71c16a..412975f6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -1284,6 +1284,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+         }
+         lastSubtitleColorKey = useOnlineColor ? Theme.key_chat_status : Theme.key_actionBarDefaultSubtitle;
+         if (lastSubtitle == null) {
++            if (parentFragment != null && newSubtitle != null && !android.text.TextUtils.isEmpty(newSubtitle)) {
++                String streak = xyz.dlz10.hergram.HerStreaks.badgeText(currentAccount, parentFragment.getDialogId());
++                if (streak != null) {
++                    newSubtitle = android.text.TextUtils.concat(newSubtitle, " · ", streak.trim());
++                }
++            }
+             if (subtitleTextView != null) {
+                 subtitleTextView.setText(newSubtitle);
+                 if (overrideSubtitleColor == null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 48ec85be..2fa22938 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -6877,12 +6877,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 filterTabsView.removeTabs();
+                 for (int a = 0, N = filters.size(); a < N; a++) {
+                     if (filters.get(a).isDefault()) {
++                        if (xyz.dlz10.hergram.HerPrefs.hideAllChatsTab() && N > 1) {
++                            continue;
++                        }
+                         filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
+                     } else {
+                         final MessagesController.DialogFilter filter = filters.get(a);
+                         filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
+                     }
+                 }
++                if (xyz.dlz10.hergram.HerPrefs.hideAllChatsTab() && filters.size() > 1 && id == 0) {
++                    id = 1;
++                    stableId = filters.get(1).localId;
++                    filterTabsView.selectTabWithStableId(stableId);
++                }
+                 if (stableId >= 0) {
+                     if (selectWithStableId) {
+                         if (!filterTabsView.selectTabWithStableId(stableId)) {
+@@ -7020,6 +7028,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     @Override
+     public void onResume() {
+         super.onResume();
++        xyz.dlz10.hergram.HerCloudBadges.ensureSynced();
++        xyz.dlz10.hergram.HerChannelInvite.onChatListResumed(getParentActivity());
+         if (dialogStoriesCell != null) {
+             dialogStoriesCell.onResume();
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index f5fb9104..edf48226 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -7084,6 +7084,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     protected void onResume() {
+         super.onResume();
+         isResumed = true;
++        xyz.dlz10.hergram.HerPrivacy.syncWindowSecurity(this);
+         pipActivityHandler.onResume();
+         if (onResumeStaticCallback != null) {
+             onResumeStaticCallback.run();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 49bf8215..6d15f7db 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -34,12 +34,12 @@ public class LauncherIconController {
+     }
+ 
+     public enum LauncherIcon {
+-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
++        DEFAULT("DefaultIcon", R.drawable.hergram_background, R.mipmap.hergram_foreground, R.string.AppIconDefault),
+         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
+         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
+-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
+-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
+-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
++        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium),
++        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo),
++        NOX("NoxIcon", R.drawable.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox);
+ 
+         public final String key;
+         public final int background;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+index de2413c7..48fe342c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+@@ -362,6 +362,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+ 
+     private ImageView proxyButtonView;
+     private ProxyDrawable proxyDrawable;
++    private TextView connectionBannerView;
++    private Runnable firebaseSmsTimeoutRunnable;
+ 
+     // Open animation stuff
+     private LinearLayout keyboardLinearLayout;
+@@ -519,6 +521,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+             cancelDeleteProgressDialog.dismiss();
+             cancelDeleteProgressDialog = null;
+         }
++        if (firebaseSmsTimeoutRunnable != null) {
++            AndroidUtilities.cancelRunOnUIThread(firebaseSmsTimeoutRunnable);
++            firebaseSmsTimeoutRunnable = null;
++        }
+         for (Runnable callback : editDoneCallback) {
+             if (callback != null) {
+                 AndroidUtilities.cancelRunOnUIThread(callback);
+@@ -584,6 +590,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                 marginLayoutParams = (MarginLayoutParams) proxyButtonView.getLayoutParams();
+                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
+ 
++                if (connectionBannerView != null) {
++                    marginLayoutParams = (MarginLayoutParams) connectionBannerView.getLayoutParams();
++                    marginLayoutParams.topMargin = AndroidUtilities.dp(14) + statusBarHeight;
++                }
++
+                 marginLayoutParams = (MarginLayoutParams) radialProgressView.getLayoutParams();
+                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
+ 
+@@ -771,6 +782,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+         proxyButtonView.setAlpha(0f);
+         proxyButtonView.setVisibility(View.GONE);
+         sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
++
++        connectionBannerView = new TextView(context);
++        connectionBannerView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
++        connectionBannerView.setTypeface(AndroidUtilities.bold());
++        connectionBannerView.setTextColor(0xFFFFFFFF);
++        connectionBannerView.setGravity(Gravity.CENTER);
++        connectionBannerView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(6), AndroidUtilities.dp(12), AndroidUtilities.dp(6));
++        connectionBannerView.setBackground(xyz.dlz10.hergram.HerDesign.pill(0xCC4D2F8B));
++        connectionBannerView.setVisibility(View.GONE);
++        connectionBannerView.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
++        sizeNotifierFrameLayout.addView(connectionBannerView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 56, 14, 56, 0));
++
+         updateProxyButton(false, true);
+ 
+         radialProgressView = new RadialProgressView(context);
+@@ -963,7 +986,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+ 
+     @Override
+     public void onRequestPermissionsResultFragment(int requestCode, String[] permissions, int[] grantResults) {
+-        if (permissions.length == 0 || grantResults.length == 0) return;
++        if (permissions.length == 0 || grantResults.length == 0) {
++            if (requestCode == 6) {
++                needHideProgress(false);
++                if (views[VIEW_PHONE_INPUT] instanceof PhoneView) {
++                    ((PhoneView) views[VIEW_PHONE_INPUT]).nextPressed = false;
++                }
++            }
++            return;
++        }
+ 
+         boolean granted = grantResults[0] == PackageManager.PERMISSION_GRANTED;
+         if (requestCode == 6) {
+@@ -1071,7 +1102,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                 try {
+                     getParentActivity().requestPermissions(permissionsItems.toArray(new String[0]), 6);
+                 } catch (Exception ignore) {
+-
++                    needHideProgress(false);
+                 }
+             } else if (dialog == permissionsShowDialog && !permissionsShowItems.isEmpty() && getParentActivity() != null) {
+                 AndroidUtilities.runOnUIThread(() -> needRequestPermissions = false, 200);
+@@ -1694,6 +1725,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+     }
+ 
+     private void resendCodeFromSafetyNet(Bundle params, TLRPC.auth_SentCode res, String reason) {
++        if (firebaseSmsTimeoutRunnable != null) {
++            AndroidUtilities.cancelRunOnUIThread(firebaseSmsTimeoutRunnable);
++            firebaseSmsTimeoutRunnable = null;
++        }
+         if (!isRequestingFirebaseSms) {
+             return;
+         }
+@@ -1772,6 +1807,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                 TLRPC.TL_auth_sentCodeTypeFirebaseSms r = (TLRPC.TL_auth_sentCodeTypeFirebaseSms) res.type;
+                 needShowProgress(0);
+                 isRequestingFirebaseSms = true;
++                if (firebaseSmsTimeoutRunnable != null) {
++                    AndroidUtilities.cancelRunOnUIThread(firebaseSmsTimeoutRunnable);
++                }
++                firebaseSmsTimeoutRunnable = () -> resendCodeFromSafetyNet(params, res, "PLAYINTEGRITY_TIMEOUT");
++                AndroidUtilities.runOnUIThread(firebaseSmsTimeoutRunnable, 6000);
+                 final String phone = params.getString("phoneFormated");
+                 if (r.play_integrity_nonce != null) {
+                     IntegrityManager integrityManager = IntegrityManagerFactory.create(getContext());
+@@ -2833,9 +2873,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+             }
+         }
+ 
++        private Runnable sendCodeTimeoutRunnable;
++
+         @Override
+         public void onCancelPressed() {
+             nextPressed = false;
++            if (sendCodeTimeoutRunnable != null) {
++                AndroidUtilities.cancelRunOnUIThread(sendCodeTimeoutRunnable);
++                sendCodeTimeoutRunnable = null;
++            }
+         }
+ 
+         @Override
+@@ -2901,7 +2947,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                     private void onConfirm(PhoneNumberConfirmView confirmView) {
+                         confirmedNumber = true;
+                         currentDoneType = DONE_TYPE_FLOATING;
+-                        needShowProgress(0, false);
+ 
+                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && AndroidUtilities.isSimAvailable()) {
+                             boolean allowCall = getParentActivity().checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+@@ -2961,6 +3006,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                             }
+                         }
+ 
++                        needShowProgress(0, false);
+                         confirmView.animateProgress(()->{
+                             confirmView.dismiss();
+                             AndroidUtilities.runOnUIThread(()-> {
+@@ -3180,6 +3226,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+             phoneInputData.country = currentCountry;
+             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
+             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
++                if (sendCodeTimeoutRunnable != null) {
++                    AndroidUtilities.cancelRunOnUIThread(sendCodeTimeoutRunnable);
++                    sendCodeTimeoutRunnable = null;
++                }
+                 nextPressed = false;
+                 if (error == null) {
+                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
+@@ -3245,6 +3295,32 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+                 }
+             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+             needShowProgress(reqId);
++            if (sendCodeTimeoutRunnable != null) {
++                AndroidUtilities.cancelRunOnUIThread(sendCodeTimeoutRunnable);
++            }
++            sendCodeTimeoutRunnable = () -> {
++                sendCodeTimeoutRunnable = null;
++                if (!nextPressed || getParentActivity() == null) {
++                    return;
++                }
++                nextPressed = false;
++                confirmedNumber = false;
++                needHideProgress(true);
++                int state = getConnectionsManager().getConnectionState();
++                boolean disconnected = state == ConnectionsManager.ConnectionStateConnecting
++                        || state == ConnectionsManager.ConnectionStateWaitingForNetwork
++                        || state == ConnectionsManager.ConnectionStateConnectingToProxy;
++                AlertDialog.Builder dlg = new AlertDialog.Builder(getParentActivity());
++                dlg.setTitle(disconnected ? "Нет связи с Telegram" : "Долгое ожидание ответа");
++                dlg.setMessage(disconnected
++                        ? "Серверы Telegram сейчас недоступны напрямую с вашего интернета.\n\nВключите VPN или добавьте MTProto / SOCKS5 прокси (иконка щита сверху справа)."
++                        : "Запрос кода занял больше 15 секунд.\n\nПроверьте интернет, попробуйте ещё раз или подключите MTProto / SOCKS5 прокси.");
++                dlg.setPositiveButton("Прокси", (d, w) -> presentFragment(new ProxyListActivity()));
++                dlg.setNeutralButton("Повторить", (d, w) -> onNextPressed(null));
++                dlg.setNegativeButton(getString(R.string.Cancel), null);
++                showDialog(dlg.create());
++            };
++            AndroidUtilities.runOnUIThread(sendCodeTimeoutRunnable, 15000);
+         }
+ 
+         private boolean numberFilled;
+@@ -8792,12 +8868,25 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+         final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false) && !TextUtils.isEmpty(proxyAddress);
+         final boolean connected = currentConnectionState == ConnectionsManager.ConnectionStateConnected || currentConnectionState == ConnectionsManager.ConnectionStateUpdating;
+         final boolean connecting = currentConnectionState == ConnectionsManager.ConnectionStateConnecting || currentConnectionState == ConnectionsManager.ConnectionStateWaitingForNetwork || currentConnectionState == ConnectionsManager.ConnectionStateConnectingToProxy;
++        if (connectionBannerView != null) {
++            if (connected) {
++                connectionBannerView.setVisibility(View.GONE);
++            } else if (currentConnectionState == ConnectionsManager.ConnectionStateWaitingForNetwork) {
++                connectionBannerView.setText("Нет сети · Прокси");
++                connectionBannerView.setVisibility(View.VISIBLE);
++            } else if (connecting) {
++                connectionBannerView.setText("Подключение… (Нажмите → Прокси)");
++                connectionBannerView.setVisibility(View.VISIBLE);
++            } else {
++                connectionBannerView.setVisibility(View.GONE);
++            }
++        }
+         if (proxyEnabled) {
+             proxyDrawable.setConnected(true, connected, animated);
+             showProxyButton(true, animated);
+         } else if (getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty() || connecting) {
+             proxyDrawable.setConnected(true, connected, animated);
+-            showProxyButtonDelayed();
++            showProxyButton(true, animated);
+         } else {
+             showProxyButton(false, animated);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+index 8f1a10be..a7d8ac8e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+@@ -337,6 +337,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+                 }
+ 
+                 if (viewPager.getCurrentPosition() == position) {
++                    if (position == indexToPosition(INDEX_CHATS)) {
++                        xyz.dlz10.hergram.HerKittyVault.onChatsTabTapped(getParentActivity());
++                    }
+                     final BaseFragment fragment = getCurrentVisibleFragment();
+                     if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
+                         ((MainTabsActivity.TabFragmentDelegate) fragment).onParentScrollToTop();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 7805f9d6..4641ad71 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -1357,6 +1357,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             }
+         }
+ 
++        private final RectF herBannerDst = new RectF();
++        private final Rect herBannerSrc = new Rect();
++        private final Paint herBannerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
++        private android.graphics.LinearGradient herCloudGradient;
++        private int herCloudG1, herCloudG2, herCloudGH;
++
+         @Override
+         protected void onDraw(Canvas canvas) {
+             final int height = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+@@ -1375,6 +1381,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
+                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
+                 }
++                if (userId != 0) {
++                    xyz.dlz10.hergram.HerProfileCloud.UserRecord herRec = xyz.dlz10.hergram.HerProfileCloud.getCached(userId);
++                    if (herRec != null) {
++                        if (herRec.gradient != null && herRec.gradient.length >= 2) {
++                            if (herCloudGradient == null || herCloudG1 != herRec.gradient[0] || herCloudG2 != herRec.gradient[1] || herCloudGH != y1) {
++                                herCloudG1 = herRec.gradient[0];
++                                herCloudG2 = herRec.gradient[1];
++                                herCloudGH = y1;
++                                herCloudGradient = new android.graphics.LinearGradient(0, 0, getMeasuredWidth(), y1, herCloudG1, herCloudG2, Shader.TileMode.CLAMP);
++                            }
++                            herBannerPaint.setShader(herCloudGradient);
++                            herBannerPaint.setAlpha(255);
++                            canvas.drawRect(0, 0, getMeasuredWidth(), y1, herBannerPaint);
++                            herBannerPaint.setShader(null);
++                        }
++                        if (herRec.banner != null && !herRec.banner.isRecycled()) {
++                            int bw = herRec.banner.getWidth();
++                            int bh = herRec.banner.getHeight();
++                            int vw = getMeasuredWidth();
++                            if (bw > 0 && bh > 0 && vw > 0 && y1 > 0) {
++                                float scale = Math.max(vw / (float) bw, y1 / (float) bh);
++                                int sw = (int) (vw / scale);
++                                int sh = (int) (y1 / scale);
++                                int sx = Math.max(0, (bw - sw) / 2);
++                                int sy = Math.max(0, (bh - sh) / 2);
++                                herBannerSrc.set(sx, sy, Math.min(bw, sx + sw), Math.min(bh, sy + sh));
++                                herBannerDst.set(0, 0, vw, y1);
++                                herBannerPaint.setShader(null);
++                                herBannerPaint.setAlpha(255);
++                                canvas.drawBitmap(herRec.banner, herBannerSrc, herBannerDst, herBannerPaint);
++                                herBannerPaint.setColor(0x44000000);
++                                canvas.drawRect(0, 0, vw, y1, herBannerPaint);
++                            }
++                        }
++                    }
++                }
+                 if (hasEmoji) {
+                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
+                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
+@@ -11350,6 +11392,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             if (user == null) {
+                 return;
+             }
++            xyz.dlz10.hergram.HerProfileCloud.fetchUser(userId, rec -> {
++                if (rec != null && topView != null) {
++                    topView.invalidate();
++                }
++            });
+             shortStatus = user.photo != null && user.photo.personal;
+             TLRPC.FileLocation photoBig = null;
+             if (user.photo != null) {
+@@ -11475,9 +11522,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     nameTextView[a].setRightDrawable2(titleTextView.getRightDrawable2());
+                 } else if (a == 0 && user.id != getUserConfig().getClientUserId() && !MessagesController.isSupportUser(user) && user.phone != null && user.phone.length() != 0 && getContactsController().contactsDict.get(user.id) == null &&
+                         (getContactsController().contactsDict.size() != 0 || !getContactsController().isLoadingContacts())) {
+-                    nameTextView[a].setText(PhoneFormat.getInstance().format("+" + user.phone));
++                    nameTextView[a].setText(xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), xyz.dlz10.hergram.HerPrivacy.maskPhone(PhoneFormat.getInstance().format("+" + user.phone)), userId));
+                 } else {
+-                    nameTextView[a].setText(newString);
++                    nameTextView[a].setText(xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), newString, userId));
+                 }
+                 if (a == 0 && onlineTextOverride != null) {
+                     onlineTextView[a].setText(onlineTextOverride);
+@@ -12151,6 +12198,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             if (user == null) {
+                 return;
+             }
++            xyz.dlz10.hergram.HerProfileCloud.fetchUser(userId, rec -> {
++                if (rec != null && topView != null) {
++                    topView.invalidate();
++                }
++            });
+             if (UserObject.isUserSelf(user)) {
+                 if (myProfile) {
+                     if (actionsView != null) {
+@@ -13556,7 +13608,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             phoneNumber = null;
+                         }
+                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
+-                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
++                        detailCell.setTextAndValue(xyz.dlz10.hergram.HerPrivacy.maskPhone(text), LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
+                     } else if (position == noteRow) {
+                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
+                         if (userInfo == null) return;
+@@ -13633,7 +13685,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             value = "";
+                             usernames = new ArrayList<>();
+                         }
+-                        detailCell.setTextAndValue(text, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
++                        final CharSequence maskedUser = xyz.dlz10.hergram.HerPrefs.streamerHideUsername() ? xyz.dlz10.hergram.HerPrivacy.maskUsername(text == null ? "" : text.toString()) : text;
++                        detailCell.setTextAndValue(maskedUser, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
+                     } else if (position == locationRow) {
+                         if (chatInfo != null && chatInfo.location instanceof TLRPC.TL_channelLocation) {
+                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index d56c57b1..79466002 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -549,11 +549,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+         titleView.setText(UserObject.getUserName(user));
+         final StringBuilder sb = new StringBuilder();
+         if (user != null) {
+-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
++            sb.append(xyz.dlz10.hergram.HerPrivacy.maskPhone(PhoneFormat.getInstance().format("+" + user.phone)));
+         }
+         final String username = UserObject.getPublicUsername(user);
+         if (username != null) {
+-            sb.append(" • @").append(username);
++            sb.append(" • ").append(xyz.dlz10.hergram.HerPrivacy.maskUsername("@" + username));
+         }
+         subtitleView.setText(sb);
+ 
+@@ -725,6 +725,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
+         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
++        items.add(SettingCell.Factory.of(199, 0xFF633FA8, 0xFFD0BCFF, R.drawable.hergram_ic_palette, "HerGram Studio", "HerMax · @HerDlz10"));
+ 
+         items.add(UItem.asShadow(null));
+         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
+@@ -864,6 +865,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+             case 10:
+                 presentSettingFragment(new LanguageSelectActivity());
+                 break;
++            case 199:
++                presentSettingFragment(new xyz.dlz10.hergram.ui.HerStudioActivity());
++                break;
+ 
+             case 11:
+                 presentSettingFragment(new PremiumPreviewFragment("settings"));
+diff --git a/TMessagesProj/src/main/res/values-ru/strings.xml b/TMessagesProj/src/main/res/values-ru/strings.xml
+index 24c56292..e7f760c1 100644
+--- a/TMessagesProj/src/main/res/values-ru/strings.xml
++++ b/TMessagesProj/src/main/res/values-ru/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Русский</string>
+     <string name="English">Английский</string>
+     <string name="LanguageNameInEnglish">Russian</string>
+diff --git a/TMessagesProj/src/main/res/values-uk/strings.xml b/TMessagesProj/src/main/res/values-uk/strings.xml
+index d4683443..8151c563 100644
+--- a/TMessagesProj/src/main/res/values-uk/strings.xml
++++ b/TMessagesProj/src/main/res/values-uk/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Українська</string>
+     <string name="English">Англійська</string>
+     <string name="LanguageNameInEnglish">Ukrainian</string>
+diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
+index db9de755..42cc13a4 100644
+--- a/TMessagesProj/src/main/res/values/strings.xml
++++ b/TMessagesProj/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">English</string>
+     <string name="English">English</string>
+     <string name="LanguageNameInEnglish">English</string>
+diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
+index e4a99f94..23824688 100644
+--- a/TMessagesProj_AppStandalone/build.gradle
++++ b/TMessagesProj_AppStandalone/build.gradle
+@@ -75,7 +75,7 @@ android {
+             debuggable true
+             jniDebuggable true
+             signingConfig signingConfigs.debug
+-            applicationIdSuffix ".web"
++            applicationIdSuffix ""
+             minifyEnabled false
+             multiDexEnabled true
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
+@@ -86,7 +86,7 @@ android {
+             debuggable false
+             jniDebuggable false
+             signingConfig signingConfigs.release
+-            applicationIdSuffix ".web"
++            applicationIdSuffix ""
+             minifyEnabled true
+             shrinkResources true
+             multiDexEnabled true
+@@ -107,7 +107,7 @@ android {
+     productFlavors {
+         afat {
+             ndk {
+-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
++                abiFilters "arm64-v8a"
+             }
+             ext {
+                 abiVersionCode = 9
+diff --git a/TMessagesProj_AppStandalone/google-services.json b/TMessagesProj_AppStandalone/google-services.json
+index 640e841b..0468405b 100644
+--- a/TMessagesProj_AppStandalone/google-services.json
++++ b/TMessagesProj_AppStandalone/google-services.json
+@@ -68,7 +68,7 @@
+       "client_info": {
+         "mobilesdk_app_id": "1:760348033671:android:7396e651423888c3f66e22",
+         "android_client_info": {
+-          "package_name": "org.telegram.messenger.web"
++          "package_name": "xyz.dlz10.hergram"
+         }
+       },
+       "oauth_client": [
+diff --git a/build.gradle b/build.gradle
+index f7c8fcb7..23436d61 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -34,7 +34,7 @@ subprojects {
+         }
+     }
+ 
+-    if (project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
++    if (project.projectDir.absolutePath.replace('\\', '/').contains('/TMessagesProj_Modules/media/')) {
+         project.plugins.withId('com.android.library') {
+             project.android {
+                 if (namespace == null) {
+diff --git a/gradle.properties b/gradle.properties
+index 4a5efa19..73eb380f 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -15,7 +15,7 @@
+ #Sat Mar 12 05:53:50 MSK 2016
+ APP_VERSION_CODE=7237
+ APP_VERSION_NAME=13.1.1
+-APP_PACKAGE=org.telegram.messenger
++APP_PACKAGE=xyz.dlz10.hergram
+ IS_PRIVATE=false
+ RELEASE_KEY_PASSWORD=android
+ RELEASE_KEY_ALIAS=androidkey
