@@ -12,8 +12,8 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 - **Application Label**: `HerGram`
 - **Version**: HerGram `2.0` (`versionName=13.1.1`, `versionCode=72379`, `compileSdk=36`, `targetSdk=36`)
 - **ABI**: `arm64-v8a` (lightweight arm64 build without embedded scripting runtimes)
-- **Size**: `39,656,091` bytes (`~37.82 MiB`)
-- **SHA-256**: `c95f01ec89d89537aea0e168331acd3fd81ae8c331c0b8baffbd58accd661bea`
+- **Size**: `39,656,064` bytes (`~37.82 MiB`)
+- **SHA-256**: `11870c90a5b83367c379d21aee3bf77371396d827fdd4aa711dbac1547314854`
 - **Signature (`apksigner verify`)**: Valid (`v1` + `v2`, 1 signer)
 
 ## Highlights for Site / Release Post
@@ -28,4 +28,4 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 1. Wait for owner (`@dlz10`) device smoke test on `build/HerGram-2.0-arm64.apk`.
 2. Ensure no credentials exist in repo (`tools/badge_admin.py` uses local user `firebase-tools` config outside the repository — do **not** commit credentials).
 3. Publish repository `C:\Users\Home\Desktop\HerGram` as **Source-Available (Read-Only / All Rights Reserved)** preserving `LICENSE`, `NOTICE`, and SPDX headers in all files.
-4. Attach `build/HerGram-2.0-arm64.apk` (`SHA-256: c95f01ec89d89537aea0e168331acd3fd81ae8c331c0b8baffbd58accd661bea`) to GitHub Release & website download card linking `@HerDlz10`.
+4. Attach `build/HerGram-2.0-arm64.apk` (`SHA-256: 11870c90a5b83367c379d21aee3bf77371396d827fdd4aa711dbac1547314854`) to GitHub Release & website download card linking `@HerDlz10`.
