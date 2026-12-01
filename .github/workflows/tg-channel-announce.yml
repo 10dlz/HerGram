@@ -1,0 +1,83 @@
+name: Telegram Channel Announce (@HerDlz10)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Post type: release or news"
+        required: true
+        default: "news"
+        type: choice
+        options:
+          - release
+          - news
+      tag:
+        description: "Release tag (for release mode, e.g. v2.1 or latest)"
+        required: false
+        default: "latest"
+        type: string
+      title:
+        description: "Post heading"
+        required: false
+        default: ""
+        type: string
+      message:
+        description: "Post body text (supports - bullets, **bold**, `code`)"
+        required: false
+        default: ""
+        type: string
+      badge_code:
+        description: "Optional badge activation code to highlight (e.g. ABCD_123FHG456)"
+        required: false
+        default: ""
+        type: string
+      button_text:
+        description: "Optional custom CTA button label"
+        required: false
+        default: ""
+        type: string
+      button_url:
+        description: "Optional custom CTA HTTPS URL"
+        required: false
+        default: ""
+        type: string
+      pin:
+        description: "Pin message in channel"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Announce to @HerDlz10
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          APP_NAME: HerGram
+          APP_ID_SLUG: hergram
+          ANNOUNCE_MODE: ${{ github.event_name == 'release' && 'release' || inputs.mode }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+          ANNOUNCE_TITLE: ${{ github.event_name == 'release' && github.event.release.name || inputs.title }}
+          RELEASE_BODY: ${{ github.event_name == 'release' && github.event.release.body || '' }}
+          ANNOUNCE_MESSAGE: ${{ inputs.message }}
+          BADGE_CODE: ${{ inputs.badge_code }}
+          BUTTON_TEXT: ${{ inputs.button_text }}
+          BUTTON_URL: ${{ inputs.button_url }}
+          PIN_POST: ${{ inputs.pin }}
+        run: python tools/tg_announce.py
