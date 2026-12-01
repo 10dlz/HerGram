@@ -30,7 +30,7 @@ try:
 except Exception:
     pass
 
-DEFAULT_CHAT_ID = "@HerDlz10"
+DEFAULT_CHAT_ID = "@HerGramMod"
 DEFAULT_STORE_URL = "https://herstore.pages.dev"
 DEFAULT_REPO = "10dlz/HerGram"
 MAX_BOT_FILE_BYTES = 49 * 1024 * 1024  # Telegram official Bot API 50 MB limit
@@ -231,7 +231,7 @@ def build_release_post(
     tail_parts: list[str] = []
     if sha256:
         tail_parts.append(f"🔐 <b>SHA-256:</b> <code>{html.escape(sha256.strip())}</code>")
-    tail_parts.append(f"🌐 <b>HerStore:</b> {DEFAULT_STORE_URL}  ·  📢 @HerDlz10")
+    tail_parts.append(f"🌐 <b>HerStore:</b> {DEFAULT_STORE_URL}  ·  📢 @HerGramMod  ·  @HerDlz10")
     tail_block = "\n\n".join(tail_parts)
 
     overhead = len(_strip_tags(head_block)) + len(_strip_tags(tail_block)) + 8
@@ -276,7 +276,7 @@ def build_news_post(app_id: str, title: str, message: str, badge_code: str, butt
     elif not kb:
         kb.append([{"text": "🏪 Каталог HerStore", "url": f"{DEFAULT_STORE_URL}/#app={urllib.parse.quote(app_id)}"}])
 
-    parts.append("📢 @HerDlz10  ·  👤 @dlz10")
+    parts.append("📢 @HerGramMod  ·  👤 @dlz10")
     return "\n\n".join(parts), kb
 
 

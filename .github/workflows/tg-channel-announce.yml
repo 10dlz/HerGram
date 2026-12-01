@@ -1,10 +1,15 @@
-name: Telegram Channel Announce (@HerDlz10)
+name: Telegram Channel Announce
 
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
+      chat_id:
+        description: "Target channel/chat username or ID (e.g. @HerGramMod or @HerDlz10)"
+        required: false
+        default: "@HerGramMod"
+        type: string
       mode:
         description: "Post type: release or news"
         required: true
@@ -69,11 +74,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Announce to @HerDlz10
+      - name: Announce to Telegram channel
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          TG_CHAT_ID: ${{ inputs.chat_id || '@HerGramMod' }}
           APP_NAME: HerGram
           APP_ID_SLUG: hergram
           ANNOUNCE_MODE: ${{ github.event_name == 'release' && 'release' || inputs.mode }}
