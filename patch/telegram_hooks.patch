@@ -25,10 +25,10 @@ index 5405be7f..334fbc7d 100644
  
          //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-index 4ed7e649..a3c16637 100644
+index 4ed7e649..9c1a876a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-@@ -22,7 +22,7 @@ public class BuildVars {
+@@ -22,15 +22,15 @@ public class BuildVars {
      public static boolean LOGS_ENABLED = BuildConfig.DEBUG_VERSION;
      public static boolean DEBUG_PRIVATE_VERSION = BuildConfig.DEBUG_PRIVATE_VERSION;
      public static boolean USE_CLOUD_STRINGS = true;
@@ -37,8 +37,6 @@ index 4ed7e649..a3c16637 100644
      public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
      public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
  
-@@ -30,7 +30,7 @@ public class BuildVars {
-     public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";
  
      // SafetyNet key for Google Identity SDK, set it to empty to disable
 -    public static String SAFETYNET_KEY = "AIzaSyDqt8P-7F7CPCseMkOiVRgb1LY8RN1bvH8";
@@ -315,17 +313,24 @@ index 91faf802..a5b2f338 100644
                  long key = deletedMessages.keyAt(a);
                  ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
-index 77f94f76..77882a75 100644
+index 77f94f76..b75a61c2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
-@@ -296,6 +296,7 @@ public class Browser {
+@@ -296,7 +296,14 @@ public class Browser {
          if (context == null || uri == null) {
              return;
          }
 +        uri = Uri.parse(xyz.dlz10.hergram.HerCleanLinks.clean(uri.toString()));
          final int currentAccount = UserConfig.selectedAccount;
++        String herBadgeCode = xyz.dlz10.hergram.HerCloudBadges.extractBadgeCodeFromUri(uri);
++        if (herBadgeCode != null) {
++            final String finalCode = herBadgeCode;
++            AndroidUtilities.runOnUIThread(() -> xyz.dlz10.hergram.HerCloudBadges.openRedeemDialog(context, currentAccount, finalCode, null));
++            return;
++        }
          boolean[] forceBrowser = new boolean[]{false};
          boolean internalUri = isInternalUri(uri, forceBrowser);
+         String browserPackage = getBrowserPackageName(browser);
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 index 778af485..095351da 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
@@ -428,20 +433,45 @@ index b56ee0d8..8ee2d9fa 100644
              int index = animatingColors.indexOfKey(key);
              if (index >= 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index bc0affb0..bd9d4e61 100644
+index bc0affb0..95c04c81 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -18560,6 +18560,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -16744,6 +16744,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+ 
+             if (botDraftTypingAnimator != null && botDraftTypingAnimator.isRunning()) {
+                 drawMessageText(textX, textY, canvas, currentMessageObject.textLayoutBlocks, currentMessageObject.textXOffset, true, 1, true, false, false);
++            } else if (xyz.dlz10.hergram.HerPrefs.smoothEdits()) {
++                float p = transitionParams.animateChangeProgress;
++                float dyOut = -dp(5) * p;
++                float dyIn = dp(5) * (1.0f - p);
++                canvas.save();
++                canvas.translate(0, dyOut);
++                drawMessageText(textX, textY, canvas, transitionParams.animateOutTextBlocks, transitionParams.animateOutTextXOffset, false, (1.0f - p), true, false, false);
++                canvas.restore();
++                canvas.save();
++                canvas.translate(0, dyIn);
++                drawMessageText(textX, textY, canvas, currentMessageObject.textLayoutBlocks, currentMessageObject.textXOffset, true, p, true, false, false);
++                canvas.restore();
+             } else {
+                 drawMessageText(textX, textY, canvas, transitionParams.animateOutTextBlocks, transitionParams.animateOutTextXOffset, false, (1.0f - transitionParams.animateChangeProgress), true, false, false);
+                 drawMessageText(textX, textY, canvas, currentMessageObject.textLayoutBlocks, currentMessageObject.textXOffset, true, transitionParams.animateChangeProgress, true, false, false);
+@@ -18560,6 +18572,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
              }
          }
++        if (edited && xyz.dlz10.hergram.HerPrefs.showEditCount()) {
++            int herEditCnt = xyz.dlz10.hergram.HerEditHistory.count(currentMessageObject);
++            if (herEditCnt > 0) {
++                currentTimeString = TextUtils.concat("(" + herEditCnt + ") ", currentTimeString);
++            }
++        }
 +        if (xyz.dlz10.hergram.HerAntiDelete.isDeleted(currentAccount, currentMessageObject.getDialogId(), currentMessageObject.getId())) {
-+            currentTimeString = TextUtils.concat("[Удалено] ", currentTimeString);
++            currentTimeString = TextUtils.concat(xyz.dlz10.hergram.HerAntiDelete.formatDeletedLabel(), currentTimeString);
 +        }
          timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
          if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
              timeWidth -= dp(8);
-@@ -18955,7 +18958,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -18955,7 +18976,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
              if (adminString != null) {
                  nameWidth -= dp(8);
              }
@@ -451,7 +481,7 @@ index bc0affb0..bd9d4e61 100644
  
              if (viaGuestBot) {
                  int colorKey;
-@@ -19012,8 +19016,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -19012,8 +19034,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  }
                  nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth, TextUtils.TruncateAt.END);
              }
@@ -464,6 +494,16 @@ index bc0affb0..bd9d4e61 100644
                  if (nameLayout.getLineCount() > 0) {
                      nameWidth = nameLayoutWidth = (int) Math.ceil(nameLayout.getLineWidth(0));
                      if (!messageObject.isAnyKindOfSticker()) {
+@@ -20193,6 +20218,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         if (sponosoredAlpha != 255) {
+             restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), sponosoredAlpha);
+         }
++        if (xyz.dlz10.hergram.HerAntiDelete.shouldApplyGrayStyle(currentAccount, currentMessageObject)) {
++            canvas.saveLayer(0, 0, getMeasuredWidth(), getMeasuredHeight(), xyz.dlz10.hergram.HerAntiDelete.getDeletedLayerPaint());
++        }
+ 
+         setupTextColors();
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
 index 0fae7fdd..627182bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
@@ -491,8 +531,34 @@ index 0fae7fdd..627182bc 100644
              if (message != null && message.hasHighlightedWords()) {
                  CharSequence s = AndroidUtilities.highlightText(nameStringFinal, message.highlightedWords, resourcesProvider);
                  if (s != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java
+index 943b6b19..ca61862a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java
+@@ -637,6 +637,10 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
+                     name = Emoji.replaceEmoji(name, nameTextView.getPaint().getFontMetricsInt(), false);
+                 } catch (Exception ignore) {}
+             }
++            long herPeerIdA = currentUser != null ? currentUser.id : (currentChat != null ? -currentChat.id : currentId);
++            if (herPeerIdA != 0) {
++                name = xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), name, herPeerIdA);
++            }
+             nameTextView.setText(name);
+         } else {
+             if (currentUser != null) {
+@@ -655,6 +659,10 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
+                     name = Emoji.replaceEmoji(name, nameTextView.getPaint().getFontMetricsInt(), false);
+                 } catch (Exception ignore) {}
+             }
++            long herPeerIdB = currentUser != null ? currentUser.id : (currentChat != null ? -currentChat.id : currentId);
++            if (herPeerIdB != 0) {
++                name = xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), name, herPeerIdB);
++            }
+             nameTextView.setText(name);
+         }
+         long botVerificationIcon = 0;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 87afb394..170466f1 100644
+index 87afb394..c7e2dfd1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -1253,6 +1253,7 @@ public class ChatActivity extends BaseFragment implements
@@ -511,7 +577,18 @@ index 87afb394..170466f1 100644
              if (chatListItemAnimator != null) {
                  chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                  if (chatActivityEnterViewAnimateFromTop != 0) {
-@@ -4215,6 +4217,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -4018,7 +4020,9 @@ public class ChatActivity extends BaseFragment implements
+                     }
+                 } else if (id == call || id == video_call) {
+                     if (currentUser != null && getParentActivity() != null) {
+-                        VoIPHelper.startCall(currentUser, id == video_call, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance());
++                        final boolean isVid = id == video_call;
++                        xyz.dlz10.hergram.HerPrivacy.runWithCallConfirmation(getParentActivity(), UserObject.getUserName(currentUser), isVid, () ->
++                                VoIPHelper.startCall(currentUser, isVid, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance()));
+                     }
+                 } else if (id == text_bold) {
+                     if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null) {
+@@ -4215,6 +4219,16 @@ public class ChatActivity extends BaseFragment implements
          avatarContainer.premiumIconHiddable = true;
          avatarContainer.allowDrawStories = dialog_id < 0 && !isTopic;
          avatarContainer.setClipChildren(false);
@@ -528,7 +605,7 @@ index 87afb394..170466f1 100644
          updateTopicTitleIcon();
          if (inPreviewMode || inBubbleMode || isInsideContainer) {
              avatarContainer.setOccupyStatusBar(false);
-@@ -34088,6 +34100,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -34088,6 +34102,12 @@ public class ChatActivity extends BaseFragment implements
                  selectedObjectToEditCaption = null;
                  break;
              }
@@ -541,7 +618,7 @@ index 87afb394..170466f1 100644
              case OPTION_EDIT_PRICE: {
                  final MessageObject msg = selectedObject;
                  TLRPC.TL_messageMediaPaidMedia paidMedia = (TLRPC.TL_messageMediaPaidMedia) selectedObject.messageOwner.media;
-@@ -46738,6 +46756,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -46738,6 +46758,11 @@ public class ChatActivity extends BaseFragment implements
              options.add(OPTION_WELCOME_REVERT);
              icons.add(R.drawable.outline_revert_24);
          }
@@ -611,10 +688,24 @@ index 16a3823b..cd5e804e 100644
          messageEditText.setPadding(0, dp(9), 0, dp(10));
          messageEditText.setBackgroundDrawable(null);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index cf71c16a..412975f6 100644
+index cf71c16a..e5b8df06 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -1284,6 +1284,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -939,6 +939,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+     public void setTitle(CharSequence value, boolean scam, boolean fake, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+         if (value != null) {
+             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
++            if (parentFragment != null && parentFragment.getChatMode() == ChatActivity.MODE_DEFAULT && !parentFragment.isThreadChat()) {
++                long did = parentFragment.getDialogId();
++                TLRPC.User cu = parentFragment.getCurrentUser();
++                if (did != 0 && !UserObject.isUserSelf(cu) && !UserObject.isReplyUser(cu) && !UserObject.isAnonymous(cu)) {
++                    value = xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), value, did);
++                }
++            }
+         }
+         titleTextView.setText(value);
+         rightDrawableIsScam = false;
+@@ -1284,6 +1291,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          }
          lastSubtitleColorKey = useOnlineColor ? Theme.key_chat_status : Theme.key_actionBarDefaultSubtitle;
          if (lastSubtitle == null) {
@@ -662,10 +753,28 @@ index 48ec85be..2fa22938 100644
              dialogStoriesCell.onResume();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index f5fb9104..edf48226 100644
+index f5fb9104..ae9589cd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -7084,6 +7084,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -1905,6 +1905,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                     }
+ 
+                     if (data != null) {
++                        String herBadgeCode = xyz.dlz10.hergram.HerCloudBadges.extractBadgeCodeFromUri(data);
++                        if (herBadgeCode != null) {
++                            final String finalCode = herBadgeCode;
++                            final int acc = intentAccount[0];
++                            AndroidUtilities.runOnUIThread(() -> xyz.dlz10.hergram.HerCloudBadges.openRedeemDialog(LaunchActivity.this, acc, finalCode, null), 400);
++                            intent.setAction(null);
++                            if (progress != null) {
++                                progress.end();
++                            }
++                            return true;
++                        }
+                         String username = null;
+                         String referrer = null;
+                         String login = null;
+@@ -7084,6 +7095,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
      protected void onResume() {
          super.onResume();
          isResumed = true;
@@ -916,10 +1025,18 @@ index 8f1a10be..a7d8ac8e 100644
                      if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
                          ((MainTabsActivity.TabFragmentDelegate) fragment).onParentScrollToTop();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 7805f9d6..4641ad71 100644
+index 7805f9d6..9e83ab92 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1357,6 +1357,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -663,6 +663,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private int userInfoRow;
+     private int channelInfoRow;
+     private int usernameRow;
++    private int herPeerIdRow;
+     private int notificationsDividerRow;
+     private int notificationsRow;
+     private int bizHoursRow;
+@@ -1357,6 +1358,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              }
          }
  
@@ -932,7 +1049,7 @@ index 7805f9d6..4641ad71 100644
          @Override
          protected void onDraw(Canvas canvas) {
              final int height = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-@@ -1375,6 +1381,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1375,6 +1382,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
                      canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                  }
@@ -975,7 +1092,76 @@ index 7805f9d6..4641ad71 100644
                  if (hasEmoji) {
                      final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                      boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
-@@ -11350,6 +11392,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4507,6 +4550,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 openAddMember();
+             } else if (position == usernameRow) {
+                 processOnClickOrPress(position, view, x, y);
++            } else if (position == herPeerIdRow) {
++                String idStr = userId != 0 ? String.valueOf(userId)
++                        : (currentChat != null && ChatObject.isChannel(currentChat) ? ("-100" + chatId) : String.valueOf(-chatId));
++                AndroidUtilities.addToClipboard(idStr);
++                BulletinFactory.of(this).createCopyBulletin("ID " + idStr + " скопирован").show();
++                long badgeTarget = userId != 0 ? userId : -chatId;
++                xyz.dlz10.hergram.HerCloudBadges.showPeerBadgesIfAny(getParentActivity(), badgeTarget);
+             } else if (position == linkedCommunityRow) {
+                 if (currentChat != null) {
+                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
+@@ -6131,7 +6181,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         if (userId != 0) {
+             TLRPC.User user = getMessagesController().getUser(userId);
+             if (user != null) {
+-                VoIPHelper.startCall(user, isVideoCall, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
++                xyz.dlz10.hergram.HerPrivacy.runWithCallConfirmation(getParentActivity(), UserObject.getUserName(user), isVideoCall, () ->
++                        VoIPHelper.startCall(user, isVideoCall, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance()));
+             }
+         } else if (chatId != 0) {
+             ChatObject.Call call = getMessagesController().getGroupCall(chatId, false);
+@@ -7472,12 +7523,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (userInfo != null && userInfo.phone_calls_available) {
+                     o.add(R.drawable.msg_calls, getString(R.string.CallViaTelegram), () -> {
+                         if (getParentActivity() == null) return;
+-                        VoIPHelper.startCall(user, false, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
++                        xyz.dlz10.hergram.HerPrivacy.runWithCallConfirmation(getParentActivity(), UserObject.getUserName(user), false, () ->
++                                VoIPHelper.startCall(user, false, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance()));
+                     });
+                     if (userInfo.video_calls_available) {
+                         o.add(R.drawable.msg_videocall, getString(R.string.VideoCallViaTelegram), () -> {
+                             if (getParentActivity() == null) return;
+-                            VoIPHelper.startCall(user, true, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
++                            xyz.dlz10.hergram.HerPrivacy.runWithCallConfirmation(getParentActivity(), UserObject.getUserName(user), true, () ->
++                                    VoIPHelper.startCall(user, true, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance()));
+                         });
+                     }
+                 }
+@@ -10568,6 +10621,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         locationRow = -1;
+         channelInfoRow = -1;
+         usernameRow = -1;
++        herPeerIdRow = -1;
+         settingsTimerRow = -1;
+         settingsKeyRow = -1;
+         notificationsDividerRow = -1;
+@@ -10762,6 +10816,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (user != null && username != null) {
+                     usernameRow = rowCount++;
+                 }
++                if (xyz.dlz10.hergram.HerPrefs.showPeerIdInProfile()) {
++                    herPeerIdRow = rowCount++;
++                }
+                 if (userInfo != null) {
+                     if (userInfo.birthday != null) {
+                         birthdayRow = rowCount++;
+@@ -10921,6 +10978,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     usernameRow = rowCount++;
+                 }
+             }
++            if (xyz.dlz10.hergram.HerPrefs.showPeerIdInProfile()) {
++                herPeerIdRow = rowCount++;
++            }
+             if (emptyRow < 0 && emptyRow2 < 0) {
+                 if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
+                     emptyRow2 = rowCount++;
+@@ -11350,6 +11410,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (user == null) {
                  return;
              }
@@ -987,7 +1173,13 @@ index 7805f9d6..4641ad71 100644
              shortStatus = user.photo != null && user.photo.personal;
              TLRPC.FileLocation photoBig = null;
              if (user.photo != null) {
-@@ -11475,9 +11522,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11470,14 +11535,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (a == 0 && copyFromChatActivity) {
+                     ChatActivity chatActivity = (ChatActivity) prevFragment;
+                     SimpleTextView titleTextView = chatActivity.avatarContainer.getTitleTextView();
+-                    nameTextView[a].setText(titleTextView.getText());
++                    nameTextView[a].setText(xyz.dlz10.hergram.HerCloudBadges.withBadge(getContext(), titleTextView.getText(), userId));
+                     nameTextView[a].setRightDrawable(titleTextView.getRightDrawable());
                      nameTextView[a].setRightDrawable2(titleTextView.getRightDrawable2());
                  } else if (a == 0 && user.id != getUserConfig().getClientUserId() && !MessagesController.isSupportUser(user) && user.phone != null && user.phone.length() != 0 && getContactsController().contactsDict.get(user.id) == null &&
                          (getContactsController().contactsDict.size() != 0 || !getContactsController().isLoadingContacts())) {
@@ -999,7 +1191,27 @@ index 7805f9d6..4641ad71 100644
                  }
                  if (a == 0 && onlineTextOverride != null) {
                      onlineTextView[a].setText(onlineTextOverride);
-@@ -12151,6 +12198,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11786,7 +11851,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (a == 0 && copyFromChatActivity) {
+                     ChatActivity chatActivity = (ChatActivity) prevFragment;
+                     SimpleTextView titleTextView = chatActivity.avatarContainer.getTitleTextView();
+-                    if (nameTextView[a].setText(titleTextView.getText())) {
++                    CharSequence copyTitle = isTopic || ChatObject.isMonoForum(chat)
++                            ? titleTextView.getText()
++                            : xyz.dlz10.hergram.HerCloudBadges.withChatBadge(getContext(), titleTextView.getText(), chatId);
++                    if (nameTextView[a].setText(copyTitle)) {
+                         changed = true;
+                     }
+                     if (nameTextView[a].setRightDrawable(titleTextView.getRightDrawable())) {
+@@ -11815,6 +11883,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                         title = Emoji.replaceEmoji(title, nameTextView[a].getPaint().getFontMetricsInt(), false);
+                     } catch (Exception ignore) {
+                     }
++                    title = xyz.dlz10.hergram.HerCloudBadges.withChatBadge(getContext(), title, chatId);
+                     if (nameTextView[a].setText(title)) {
+                         changed = true;
+                     }
+@@ -12151,6 +12220,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (user == null) {
                  return;
              }
@@ -1011,7 +1223,7 @@ index 7805f9d6..4641ad71 100644
              if (UserObject.isUserSelf(user)) {
                  if (myProfile) {
                      if (actionsView != null) {
-@@ -13556,7 +13608,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13556,7 +13630,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              phoneNumber = null;
                          }
                          isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
@@ -1020,7 +1232,7 @@ index 7805f9d6..4641ad71 100644
                      } else if (position == noteRow) {
                          final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                          if (userInfo == null) return;
-@@ -13633,7 +13685,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13633,12 +13707,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              value = "";
                              usernames = new ArrayList<>();
                          }
@@ -1030,6 +1242,29 @@ index 7805f9d6..4641ad71 100644
                      } else if (position == locationRow) {
                          if (chatInfo != null && chatInfo.location instanceof TLRPC.TL_channelLocation) {
                              TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
+                             detailCell.setTextAndValue(location.address, LocaleController.getString(R.string.AttachLocation), false);
+                         }
++                    } else if (position == herPeerIdRow) {
++                        if (userId != 0) {
++                            detailCell.setTextAndValue(String.valueOf(userId), "Telegram ID · Нажмите, чтобы скопировать", infoEndRowEmpty == -1);
++                        } else if (chatId != 0) {
++                            boolean isChan = currentChat != null && ChatObject.isChannel(currentChat);
++                            String idTxt = isChan ? ("-100" + chatId) : String.valueOf(-chatId);
++                            detailCell.setTextAndValue(idTxt, (isChan ? "ID канала / супергруппы" : "ID группы") + " · Нажмите, чтобы скопировать", infoEndRowEmpty == -1);
++                        }
++                        containsQr = false;
+                     } else if (position == numberRow) {
+                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
+                         String value;
+@@ -14372,7 +14456,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
+                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
+                 return VIEW_TYPE_HEADER;
+-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
++            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == herPeerIdRow) {
+                 return VIEW_TYPE_TEXT_DETAIL;
+             } else if (position == usernameRow || position == setUsernameRow) {
+                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 index d56c57b1..79466002 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
@@ -1066,6 +1301,316 @@ index d56c57b1..79466002 100644
  
              case 11:
                  presentSettingFragment(new PremiumPreviewFragment("settings"));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+index 27b589ba..5a73d67b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+@@ -978,10 +978,18 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
+ 
+         if (withThanos) {
+             animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT);
++        } else if (moveInfoExtended.animateChangeInternal && xyz.dlz10.hergram.HerPrefs.smoothEdits()) {
++            animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+         } else if (translationInterpolator != null) {
+             animatorSet.setInterpolator(translationInterpolator);
+         }
+-        animatorSet.setDuration((long) (getMoveDuration() * (withThanos ? 1.9f : 1f)));
++        long dur = getMoveDuration();
++        if (withThanos) {
++            dur = (long) (dur * 1.9f);
++        } else if (moveInfoExtended.animateChangeInternal && xyz.dlz10.hergram.HerPrefs.smoothEdits()) {
++            dur = 420L;
++        }
++        animatorSet.setDuration(dur);
+         animatorSet.addListener(new AnimatorListenerAdapter() {
+             @Override
+             public void onAnimationStart(Animator animator) {
+@@ -1633,7 +1641,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
+ 
+     @Override
+     public long getChangeDuration() {
+-        return DEFAULT_DURATION;
++        return xyz.dlz10.hergram.HerPrefs.smoothEdits() ? 420L : DEFAULT_DURATION;
+     }
+ 
+     public void runOnAnimationEnd(Runnable runnable) {
+diff --git a/TMessagesProj/src/main/res/drawable/icon_3_background_sa.xml b/TMessagesProj/src/main/res/drawable/icon_3_background_sa.xml
+index 314f0a65..084e58f1 100644
+--- a/TMessagesProj/src/main/res/drawable/icon_3_background_sa.xml
++++ b/TMessagesProj/src/main/res/drawable/icon_3_background_sa.xml
+@@ -1,35 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item>
+-        <shape>
+-            <gradient
+-                android:type="linear"
+-                android:angle="-45"
+-                android:startColor="#FC5DDC"
+-                android:endColor="#9484FF" />
+-        </shape>
+-    </item>
+-    <item>
+-        <shape>
+-            <gradient
+-                android:type="radial"
+-                android:gradientRadius="65%p"
+-                android:centerX="1"
+-                android:centerY="0"
+-                android:startColor="#ffF4817F"
+-                android:endColor="#00F4817F" />
+-        </shape>
+-    </item>
+-    <item>
+-        <shape>
+-            <gradient
+-                android:type="radial"
+-                android:gradientRadius="80%p"
+-                android:centerX="0"
+-                android:centerY="1"
+-                android:startColor="#ff5381FE"
+-                android:centerColor="#925381FE"
+-                android:endColor="#005381FE" />
+-        </shape>
+-    </item>
+-</layer-list>
+\ No newline at end of file
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#7156B5" />
++</shape>
+diff --git a/TMessagesProj/src/main/res/drawable/icon_4_background_sa.xml b/TMessagesProj/src/main/res/drawable/icon_4_background_sa.xml
+index 13363608..a65c9ab2 100644
+--- a/TMessagesProj/src/main/res/drawable/icon_4_background_sa.xml
++++ b/TMessagesProj/src/main/res/drawable/icon_4_background_sa.xml
+@@ -1,9 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-    <gradient
+-        android:type="linear"
+-        android:angle="45"
+-        android:startColor="#137BE5"
+-        android:centerColor="#02A3CC"
+-        android:endColor="#00DC6B" />
+-</shape>
+\ No newline at end of file
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#1E6495" />
++</shape>
+diff --git a/TMessagesProj/src/main/res/drawable/icon_5_background_sa.xml b/TMessagesProj/src/main/res/drawable/icon_5_background_sa.xml
+index 353fba3a..f2b0cbba 100644
+--- a/TMessagesProj/src/main/res/drawable/icon_5_background_sa.xml
++++ b/TMessagesProj/src/main/res/drawable/icon_5_background_sa.xml
+@@ -1,9 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-    <gradient
+-        android:type="linear"
+-        android:angle="45"
+-        android:startColor="#9651FF"
+-        android:centerColor="#3A8FFF"
+-        android:endColor="#49F9FA" />
+-</shape>
+\ No newline at end of file
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#1C172B" />
++</shape>
+diff --git a/TMessagesProj/src/main/res/drawable/icon_6_background_sa.xml b/TMessagesProj/src/main/res/drawable/icon_6_background_sa.xml
+index d5756c75..1f52c073 100644
+--- a/TMessagesProj/src/main/res/drawable/icon_6_background_sa.xml
++++ b/TMessagesProj/src/main/res/drawable/icon_6_background_sa.xml
+@@ -1,8 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-    <gradient
+-        android:type="linear"
+-        android:angle="90"
+-        android:startColor="#1D93D2"
+-        android:endColor="#37AFE3" />
+-</shape>
+\ No newline at end of file
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#6B2D5C" />
++</shape>
+diff --git a/TMessagesProj/src/main/res/drawable/icon_background_sa.xml b/TMessagesProj/src/main/res/drawable/icon_background_sa.xml
+index d3a1ae4c..629fbbb3 100644
+--- a/TMessagesProj/src/main/res/drawable/icon_background_sa.xml
++++ b/TMessagesProj/src/main/res/drawable/icon_background_sa.xml
+@@ -1,8 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-    <gradient
+-        android:type="linear"
+-        android:angle="90"
+-        android:startColor="#289AD1"
+-        android:endColor="#38AEEB" />
+-</shape>
+\ No newline at end of file
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#4D2F8B" />
++</shape>
+diff --git a/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+index 5a996b47..b37f535d 100644
+--- a/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
++++ b/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/icon_background" />
+-    <foreground android:drawable="@mipmap/icon_foreground" />
+-    <monochrome android:drawable="@drawable/icon_plane" />
+-</adaptive-icon>
+\ No newline at end of file
++    <background android:drawable="@drawable/hergram_background" />
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml b/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+index 527bf8f9..b37f535d 100644
+--- a/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
++++ b/TMessagesProj/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/icon_background_round" />
+-    <foreground android:drawable="@mipmap/icon_foreground_round" />
+-    <monochrome android:drawable="@drawable/icon_plane" />
++    <background android:drawable="@drawable/hergram_background" />
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
+ </adaptive-icon>
+diff --git a/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher.png b/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher.png
+index 82f029a1..c2b67a02 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher.png and b/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher_round.png b/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher_round.png
+index 82f029a1..c8f27b97 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher_round.png and b/TMessagesProj/src/main/res/mipmap-hdpi/ic_launcher_round.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher.png b/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher.png
+index e102f588..aa567201 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher.png and b/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher_round.png b/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher_round.png
+index e102f588..c3110235 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher_round.png and b/TMessagesProj/src/main/res/mipmap-mdpi/ic_launcher_round.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher.png b/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher.png
+index efc237c5..b74846f0 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher.png and b/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher_round.png b/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+index efc237c5..20538fa4 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher_round.png and b/TMessagesProj/src/main/res/mipmap-xhdpi/ic_launcher_round.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher.png b/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher.png
+index e59e4f0b..7bdd6cab 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher.png and b/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher_round.png b/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+index e59e4f0b..eefe10c2 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher_round.png and b/TMessagesProj/src/main/res/mipmap-xxhdpi/ic_launcher_round.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher.png b/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+index df70e451..8cfcafb7 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher.png and b/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher.png differ
+diff --git a/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png b/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+index df70e451..dd571efa 100644
+Binary files a/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png and b/TMessagesProj/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png differ
+diff --git a/TMessagesProj/src/main/res/values-ar/strings.xml b/TMessagesProj/src/main/res/values-ar/strings.xml
+index 8b870043..ec4aff9c 100644
+--- a/TMessagesProj/src/main/res/values-ar/strings.xml
++++ b/TMessagesProj/src/main/res/values-ar/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">تيليجرام</string>
+-    <string name="AppNameBeta">(Beta) تيليجرام</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">العربية</string>
+     <string name="English">الإنجليزية</string>
+     <string name="LanguageNameInEnglish">Arabic</string>
+diff --git a/TMessagesProj/src/main/res/values-de/strings.xml b/TMessagesProj/src/main/res/values-de/strings.xml
+index 9054784a..f024742a 100644
+--- a/TMessagesProj/src/main/res/values-de/strings.xml
++++ b/TMessagesProj/src/main/res/values-de/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Deutsch</string>
+     <string name="English">Englisch</string>
+     <string name="LanguageNameInEnglish">German</string>
+diff --git a/TMessagesProj/src/main/res/values-es/strings.xml b/TMessagesProj/src/main/res/values-es/strings.xml
+index 4779808e..c0cb9d2b 100644
+--- a/TMessagesProj/src/main/res/values-es/strings.xml
++++ b/TMessagesProj/src/main/res/values-es/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Español</string>
+     <string name="English">Inglés</string>
+     <string name="LanguageNameInEnglish">Spanish</string>
+diff --git a/TMessagesProj/src/main/res/values-it/strings.xml b/TMessagesProj/src/main/res/values-it/strings.xml
+index 3e7688d9..a2c96ffc 100644
+--- a/TMessagesProj/src/main/res/values-it/strings.xml
++++ b/TMessagesProj/src/main/res/values-it/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Italiano</string>
+     <string name="English">Inglese</string>
+     <string name="LanguageNameInEnglish">Italian</string>
+diff --git a/TMessagesProj/src/main/res/values-ko/strings.xml b/TMessagesProj/src/main/res/values-ko/strings.xml
+index 6f75e2ef..7b9aa0b6 100644
+--- a/TMessagesProj/src/main/res/values-ko/strings.xml
++++ b/TMessagesProj/src/main/res/values-ko/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">텔레그램</string>
+-    <string name="AppNameBeta">텔레그램</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">한국어</string>
+     <string name="English">영어</string>
+     <string name="LanguageNameInEnglish">한국어</string>
+diff --git a/TMessagesProj/src/main/res/values-nl/strings.xml b/TMessagesProj/src/main/res/values-nl/strings.xml
+index f3df87e8..00afaf71 100644
+--- a/TMessagesProj/src/main/res/values-nl/strings.xml
++++ b/TMessagesProj/src/main/res/values-nl/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram-bèta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Nederlands</string>
+     <string name="English">Engels</string>
+     <string name="LanguageNameInEnglish">Dutch</string>
+diff --git a/TMessagesProj/src/main/res/values-pt-rBR/strings.xml b/TMessagesProj/src/main/res/values-pt-rBR/strings.xml
+index 03d0ba33..96188952 100644
+--- a/TMessagesProj/src/main/res/values-pt-rBR/strings.xml
++++ b/TMessagesProj/src/main/res/values-pt-rBR/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">HerGram</string>
++    <string name="AppNameBeta">HerGram Beta</string>
+     <string name="LanguageName">Português (Brasil)</string>
+     <string name="English">Inglês</string>
+     <string name="LanguageNameInEnglish">Portuguese (Brazil)</string>
 diff --git a/TMessagesProj/src/main/res/values-ru/strings.xml b/TMessagesProj/src/main/res/values-ru/strings.xml
 index 24c56292..e7f760c1 100644
 --- a/TMessagesProj/src/main/res/values-ru/strings.xml
@@ -1152,6 +1697,182 @@ index 640e841b..0468405b 100644
          }
        },
        "oauth_client": [
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
+index d3526773..95b354a2 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@drawable/icon_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_foreground_sa" />
+-    <monochrome android:drawable="@drawable/icon_plane" />
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_2_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_2_launcher_sa.xml
+index e7996ea5..c1cf1372 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_2_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_2_launcher_sa.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@mipmap/icon_2_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_foreground_sa" />
+-</adaptive-icon>
+\ No newline at end of file
++    <background android:drawable="@drawable/icon_2_background_sa" />
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_3_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_3_launcher_sa.xml
+index 2c880e78..1b8907aa 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_3_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_3_launcher_sa.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@drawable/icon_3_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_3_foreground_sa" />
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_4_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_4_launcher_sa.xml
+index 4974cb43..efb7ce17 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_4_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_4_launcher_sa.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@drawable/icon_4_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_foreground_sa" />
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_5_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_5_launcher_sa.xml
+index d1031fb6..5c5f1500 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_5_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_5_launcher_sa.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@drawable/icon_5_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_5_foreground_sa" />
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_6_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_6_launcher_sa.xml
+index 9ef459fa..159205cc 100644
+--- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_6_launcher_sa.xml
++++ b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/icon_6_launcher_sa.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@drawable/icon_6_background_sa" />
+-    <foreground android:drawable="@mipmap/icon_6_foreground_sa" />
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@mipmap/hergram_foreground" />
++    <monochrome android:drawable="@drawable/hergram_emblem" />
++</adaptive-icon>
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/ic_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/ic_launcher_sa.png
+index fede4550..c2b67a02 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/ic_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/ic_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_2_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_2_launcher_sa.png
+index 0798d490..40a25b21 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_2_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_2_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_3_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_3_launcher_sa.png
+index 60f76574..90f27816 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_3_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_3_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_4_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_4_launcher_sa.png
+index 06bc1e64..22997046 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_4_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_4_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_5_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_5_launcher_sa.png
+index a843de42..21a7054f 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_5_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_5_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_6_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_6_launcher_sa.png
+index 3167bbbc..054be5d5 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_6_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-hdpi/icon_6_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/ic_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/ic_launcher_sa.png
+index 19df9e17..aa567201 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/ic_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/ic_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_2_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_2_launcher_sa.png
+index 86aa47f1..74308f6c 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_2_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_2_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_3_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_3_launcher_sa.png
+index ea53f581..a8324c4f 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_3_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_3_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_4_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_4_launcher_sa.png
+index c8d66d3c..86e337cf 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_4_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_4_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_5_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_5_launcher_sa.png
+index 8593c9ad..2bc3358c 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_5_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_5_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_6_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_6_launcher_sa.png
+index a801a206..3b8108fb 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_6_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-mdpi/icon_6_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/ic_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/ic_launcher_sa.png
+index 88fad92c..b74846f0 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/ic_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/ic_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_2_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_2_launcher_sa.png
+index a63b7eda..efbab6ee 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_2_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_2_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_3_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_3_launcher_sa.png
+index 18fba2e9..47640e17 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_3_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_3_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_4_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_4_launcher_sa.png
+index 89272479..6a1a3bb4 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_4_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_4_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_5_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_5_launcher_sa.png
+index 69a1f0c3..0ea9af5b 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_5_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_5_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_6_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_6_launcher_sa.png
+index c227c29a..e8858c30 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_6_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xhdpi/icon_6_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/ic_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/ic_launcher_sa.png
+index f8aa06f8..7bdd6cab 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/ic_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/ic_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_2_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_2_launcher_sa.png
+index 00ec4714..ee2a7f6e 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_2_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_2_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_3_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_3_launcher_sa.png
+index 941db679..fb118e39 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_3_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_3_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_4_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_4_launcher_sa.png
+index 724b1deb..30f78c03 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_4_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_4_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_5_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_5_launcher_sa.png
+index 6d180ea1..f1989728 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_5_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_5_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_6_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_6_launcher_sa.png
+index fbd6b5fd..af6e1c43 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_6_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxhdpi/icon_6_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/ic_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/ic_launcher_sa.png
+index 66433b36..8cfcafb7 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/ic_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/ic_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_2_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_2_launcher_sa.png
+index 40af1558..46aa02ce 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_2_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_2_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_3_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_3_launcher_sa.png
+index 470554ba..6d41d975 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_3_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_3_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_4_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_4_launcher_sa.png
+index 6fe44e35..a5b36c43 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_4_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_4_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_5_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_5_launcher_sa.png
+index 547df65e..e37128ab 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_5_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_5_launcher_sa.png differ
+diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_6_launcher_sa.png b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_6_launcher_sa.png
+index b1e36f34..7f6d6d7b 100644
+Binary files a/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_6_launcher_sa.png and b/TMessagesProj_AppStandalone/src/main/res/mipmap-xxxhdpi/icon_6_launcher_sa.png differ
 diff --git a/build.gradle b/build.gradle
 index f7c8fcb7..23436d61 100644
 --- a/build.gradle

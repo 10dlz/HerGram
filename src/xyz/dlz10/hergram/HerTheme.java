@@ -15,7 +15,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * Dynamic HerMax Violet + Android 12+ Monet tinting layer integrated with Theme.getColor().
+ * Dynamic HerMax Material You 3 + Android 12+ Monet tinting layer integrated with Theme.getColor().
  */
 public final class HerTheme {
 
@@ -23,9 +23,26 @@ public final class HerTheme {
             0xFF633FA8, // HerMax Violet
             0xFF4C3384, // Midnight Plum
             0xFF8E6FE6, // Soft Lavender
-            0xFF3E67A8, // Deep Sapphire
-            0xFF9F4B8A, // Berry Rose
-            0xFF2D7A72  // Emerald Dusk
+            0xFF2B6CB0, // Ocean Sapphire
+            0xFFC94A8C, // Sakura Pink
+            0xFF1F7A6E, // Emerald Dusk
+            0xFF0F8B9D, // Cyber Cyan
+            0xFFB83B5E, // Crimson Ruby
+            0xFFC87A28, // Solar Amber
+            0xFF565866  // Graphite Mono
+    };
+
+    public static final String[] SEED_NAMES = {
+            "HerMax Фиолет",
+            "Полуночная слива",
+            "Лаванда",
+            "Океан",
+            "Сакура",
+            "Изумруд",
+            "Кибер-циан",
+            "Рубин",
+            "Янтарь",
+            "Моно-графит"
     };
 
     private static volatile int cachedWallpaperSeed;
@@ -66,8 +83,7 @@ public final class HerTheme {
     }
 
     /**
-     * Remaps primary Telegram accent/surface keys smoothly onto HerMax Violet tones while
-     * keeping text legibility untouched.
+     * Remaps primary Telegram accent/surface keys smoothly onto active Material You seed.
      */
     public static int mapColor(int key, int originalColor) {
         if (!isEnabled()) {
@@ -76,6 +92,10 @@ public final class HerTheme {
         final int seed = activeSeed();
         final boolean dark = Theme.isCurrentThemeDark();
         final int accent = dark ? blendToLight(seed, 0.56f) : seed;
+        final int tintLevel = HerPrefs.bubbleTintStrength();
+        final float darkRatio = tintLevel == 0 ? 0.30f : (tintLevel == 2 ? 0.72f : 0.48f);
+        final float lightRatio = tintLevel == 0 ? 0.16f : (tintLevel == 2 ? 0.42f : 0.26f);
+
         final int surfaceDeep = dark ? ColorUtils.blendARGB(0xFF110E19, seed, 0.14f) : Color.WHITE;
         final int cardBg = dark ? ColorUtils.blendARGB(0xFF1C172B, seed, 0.16f) : ColorUtils.blendARGB(0xFFFFFFFF, seed, 0.05f);
 
@@ -103,10 +123,11 @@ public final class HerTheme {
             return cardBg;
         }
         if (key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleGradient1) {
-            return dark ? ColorUtils.blendARGB(0xFF2B1F48, seed, 0.45f) : ColorUtils.blendARGB(0xFFEDE4FF, seed, 0.25f);
+            return dark ? ColorUtils.blendARGB(0xFF2B1F48, seed, darkRatio) : ColorUtils.blendARGB(0xFFEDE4FF, seed, lightRatio);
         }
         if (key == Theme.key_chat_outBubbleSelected) {
-            return dark ? ColorUtils.blendARGB(0xFF3A2963, seed, 0.50f) : ColorUtils.blendARGB(0xFFDDCBFF, seed, 0.35f);
+            return dark ? ColorUtils.blendARGB(0xFF3A2963, seed, Math.min(0.85f, darkRatio + 0.10f))
+                    : ColorUtils.blendARGB(0xFFDDCBFF, seed, Math.min(0.60f, lightRatio + 0.12f));
         }
         return originalColor;
     }

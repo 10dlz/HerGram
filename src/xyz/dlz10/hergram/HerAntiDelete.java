@@ -4,8 +4,16 @@
  */
 package xyz.dlz10.hergram;
 
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+
 import org.json.JSONArray;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.Utilities;
 
 import java.io.File;
@@ -18,14 +26,15 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Local persistent Deleted Messages Guard — prevents silent deletion when enabled.
+ * Local persistent Deleted Messages Guard (AyuGram) with desaturated gray rendering support.
  */
 public final class HerAntiDelete {
 
     private static final String FILE = "hergram_deleted_ids.json";
-    private static final int MAX_ENTRIES = 4000;
+    private static final int MAX_ENTRIES = 6000;
     private static final Set<String> DELETED_KEYS = Collections.synchronizedSet(new LinkedHashSet<>());
     private static volatile boolean loaded;
+    private static Paint deletedLayerPaint;
 
     private HerAntiDelete() {
     }
@@ -81,6 +90,45 @@ public final class HerAntiDelete {
         }
         loadIfNeeded();
         return DELETED_KEYS.contains(key(account, dialogId, msgId));
+    }
+
+    public static boolean shouldApplyGrayStyle(int account, MessageObject msg) {
+        return msg != null && HerPrefs.antiDeleteGrayStyle()
+                && isDeleted(account, msg.getDialogId(), msg.getId());
+    }
+
+    /**
+     * Reusable desaturated + softened Paint for canvas.saveLayer(...) on deleted messages.
+     */
+    public static Paint getDeletedLayerPaint() {
+        if (deletedLayerPaint == null) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(0.18f);
+            p.setColorFilter(new ColorMatrixColorFilter(cm));
+            p.setAlpha(168); // ~66% opacity — softly grayed & dimmed while keeping text crisp
+            deletedLayerPaint = p;
+        }
+        return deletedLayerPaint;
+    }
+
+    public static CharSequence formatDeletedLabel() {
+        SpannableStringBuilder sb = new SpannableStringBuilder("удалено · ");
+        sb.setSpan(new RelativeSizeSpan(0.92f), 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    public static int count() {
+        loadIfNeeded();
+        return DELETED_KEYS.size();
+    }
+
+    public static void clearAll() {
+        loadIfNeeded();
+        synchronized (DELETED_KEYS) {
+            DELETED_KEYS.clear();
+        }
+        flushAsync();
     }
 
     private static String key(int account, long dialogId, int msgId) {

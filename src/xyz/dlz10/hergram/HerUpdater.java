@@ -46,34 +46,32 @@ public final class HerUpdater {
         Utilities.globalQueue.postRunnable(() -> {
             ReleaseInfo info = null;
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(HerBrand.VERSION_ENDPOINT).openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(10_000);
-                if (conn.getResponseCode() == 200) {
-                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    byte[] buf = new byte[2048];
-                    int n;
-                    try (InputStream in = conn.getInputStream()) {
-                        while ((n = in.read(buf)) >= 0) bos.write(buf, 0, n);
-                    }
-                    String raw = bos.toString("UTF-8").trim();
-                    if (!TextUtils.isEmpty(raw) && !"null".equals(raw)) {
-                        JSONObject o = new JSONObject(raw);
-                        String ver = o.optString("version", HerBrand.APP_VERSION);
-                        String lang = "";
-                        try {
-                            lang = LocaleController.getInstance().getCurrentLocale().getLanguage();
-                        } catch (Throwable ignored) {
+                String raw = fetchUrl(HerBrand.VERSION_ENDPOINT);
+                JSONObject o = null;
+                if (!TextUtils.isEmpty(raw) && !"null".equals(raw)) {
+                    o = new JSONObject(raw);
+                } else {
+                    String proxyRaw = fetchUrl(HerBrand.PROXY_BADGES_ENDPOINT + "?action=version");
+                    if (!TextUtils.isEmpty(proxyRaw)) {
+                        JSONObject wrap = new JSONObject(proxyRaw);
+                        if (wrap.optBoolean("ok", false)) {
+                            o = wrap.optJSONObject("version");
                         }
-                        String about = "ru".equalsIgnoreCase(lang) && o.has("about_ru")
-                                ? o.optString("about_ru")
-                                : o.optString("about", "");
-                        String apk = o.optString("apk", HerBrand.CHANNEL_URL);
-                        info = new ReleaseInfo(ver, about, apk, compareVersions(ver, HerBrand.APP_VERSION) > 0);
                     }
                 }
-                conn.disconnect();
+                if (o != null) {
+                    String ver = o.optString("version", HerBrand.APP_VERSION);
+                    String lang = "";
+                    try {
+                        lang = LocaleController.getInstance().getCurrentLocale().getLanguage();
+                    } catch (Throwable ignored) {
+                    }
+                    String about = "ru".equalsIgnoreCase(lang) && o.has("about_ru")
+                            ? o.optString("about_ru")
+                            : o.optString("about", "");
+                    String apk = o.optString("apk", HerBrand.CHANNEL_URL);
+                    info = new ReleaseInfo(ver, about, apk, compareVersions(ver, HerBrand.APP_VERSION) > 0);
+                }
             } catch (Throwable ignored) {
             }
             ReleaseInfo finalInfo = info;
@@ -81,6 +79,31 @@ public final class HerUpdater {
                 AndroidUtilities.runOnUIThread(() -> callback.onChecked(finalInfo));
             }
         });
+    }
+
+    private static String fetchUrl(String urlStr) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(10_000);
+            conn.setRequestProperty("User-Agent", "HerGram/" + HerBrand.APP_VERSION);
+            if (conn.getResponseCode() != 200) {
+                return null;
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[2048];
+            int n;
+            try (InputStream in = conn.getInputStream()) {
+                while ((n = in.read(buf)) >= 0) bos.write(buf, 0, n);
+            }
+            return bos.toString("UTF-8").trim();
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private static int compareVersions(String a, String b) {

@@ -1,30 +1,21 @@
-HerGram — Legal & Attribution Notice
-Copyright (c) 2026 @dlz10.xyz (dlz10 / HerGram). All Rights Reserved.
-SPDX-License-Identifier: LicenseRef-HerGram-AllRightsReserved-ReadOnly
+HerGram
+Copyright (c) 2026 @dlz10.xyz (dlz10 / HerGram).
+SPDX-License-Identifier: GPL-2.0-or-later
 
-1. PROPRIETARY SOURCE-AVAILABLE CODEBASE
-All first-party source code, modules, documentation, scripts, tools,
-and visual assets authored for HerGram — including:
-  - src/xyz/dlz10/hergram/*
-  - assets/cats/* (4 HerMax kitty mascots)
-  - assets/icons/* & res/* (HerGram scalloped H icons and vector UI)
-  - tools/badge_admin.py & tools/*
-  - docs/*, README.md, LICENSE, VERSION
-are the exclusive intellectual property of @dlz10.xyz (dlz10) and are
-protected under the terms in LICENSE (All Rights Reserved — Read-Only).
+This program is free software; you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation; either version 2 of the License, or (at your
+option) any later version. It is distributed WITHOUT ANY WARRANTY.
+See the LICENSE file.
 
-Copying, forking, compiling, rebranding, automated AI rewriting
-("vibe-coding"), LLM dataset ingestion, and unauthorized APK distribution
-are strictly forbidden.
+UPSTREAM
+HerGram is a modified version of Telegram for Android
+(https://github.com/DrKLO/Telegram), revision
+3de37c8cfb039452be7398909461da6288babf15. Copyright of the upstream code
+belongs to its authors. HerGram is not made or endorsed by Telegram.
+The changes to upstream files are in patch/telegram_hooks.patch.
 
-2. TRADEMARKS & COMMUNITY CHANNELS
-"HerGram", "HerMax", "@dlz10", "@dlz10.xyz", and "@HerDlz10" are the
-exclusive brand marks and official distribution channels of the author:
-  - Channel: https://t.me/HerDlz10
-  - Developer: @dlz10
-
-3. UPSTREAM TELEGRAM ANDROID BASE
-Unmodified Telegram for Android source files (github.com/DrKLO/Telegram)
-are external upstream code governed by their own GNU GPLv2 license in
-that upstream repository. Only integration hook diffs in patch/ link to
-the HerGram runtime.
+NOT COVERED BY THE GPL
+The images in assets/cats/ remain the property of their rights holder.
+The names "HerGram", "HerMax" and "@dlz10.xyz" are not licensed for use
+as the name of a modified version.

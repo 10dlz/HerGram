@@ -7,31 +7,31 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 
 ## Repository Layout
 
-- `src/xyz/dlz10/hergram/` — 22 clean-room proprietary Java classes written from scratch for HerGram v2.0.
-- `patch/telegram_hooks.patch` — minimal 1180-line integration diff against upstream `DrKLO/Telegram` commit `3de37c8cfb039452be7398909461da6288babf15`.
+- `src/xyz/dlz10/hergram/` — 22 clean-room proprietary Java classes written from scratch for HerGram v2.1.
+- `patch/telegram_hooks.patch` — minimal 1901-line integration diff against upstream `DrKLO/Telegram` commit `3de37c8cfb039452be7398909461da6288babf15` (with private API credentials scrubbed).
 - `res/` — first-party HerMax adaptive launcher icons, scalloped monochrome emblem, and vector drawables (`hergram_*.xml`).
 - `assets/cats/` — 4 bundled WebP kitty mascot easter eggs (`kitty_h_dark.webp`, `kitty_h_lavender.webp`, `kitty_send_purple.webp`, `kitty_music_purple.webp`).
 - `assets/icons/` — vector SVG & 1024 px source renders of the HerMax scalloped `H` icon.
-- `tools/badge_admin.py` — Firebase RTDB CLI for granting/revoking cloud user badges (`docs/badges.md`).
-- `build/HerGram-2.0-arm64.apk` — release-signed lightweight `arm64-v8a` APK (`xyz.dlz10.hergram`).
+- `tools/badge_admin.py` & `tools/badges_pc.bat` — PC HTTPS admin & ECDSA P-256 voucher code generator CLI (`docs/badges.md`).
+- `build/HerGram-2.1-arm64.apk` — release-signed lightweight `arm64-v8a` APK (`xyz.dlz10.hergram`).
 
 ## Core Modules (`xyz.dlz10.hergram`)
 
 | Class | Role | Upstream Hook Target |
 |---|---|---|
-| `HerBrand` | Package ID, endpoints, `@HerDlz10`, `@dlz10` constants | Referenced across mod UI & sync classes |
+| `HerBrand` | Package ID, Firebase RTDB / HerStore endpoints, `@HerDlz10`, `@dlz10` constants | Referenced across mod UI & sync classes |
 | `HerPrefs` | Local SharedPreferences configuration store | Referenced across hooks and settings |
-| `HerDesign` | Scallop 12-lobe path geometry, Material You light/dark palettes | Used by UI hubs, badges, avatars |
-| `HerTheme` | Dynamic color mapping (`#633FA8` violet seed / Android 12+ Monet) | `Theme.getColor` |
-| `HerAvatarKit` | Custom avatar silhouette clipping (Circle / Squircle / 12-Wave Scallop / Pill) | `ImageReceiver`, `AvatarDrawable` |
-| `HerCloudBadges` | Firebase RTDB badge sync (`hergram/badges.json`), cache & badge sheet | `ApplicationLoader`, `DialogsActivity`, `DialogCell`, `ChatMessageCell`, `ProfileActivity` |
+| `HerDesign` | 28 vector badge glyphs, 4 crest shapes (`Scallop/Shield/Hex/Diamond`), palettes | Used by UI hubs, badges, avatars |
+| `HerTheme` | 10+ preset seeds, custom HEX seed, bubble tint levels & Android 12+ Monet | `Theme.getColor` |
+| `HerAvatarKit` | 8 custom avatar silhouettes (Circle / Squircle / Scallop / Pill / Hex / Crystal / Heart / Star) | `ImageReceiver`, `AvatarDrawable` |
+| `HerCloudBadges` | Firebase RTDB badge & ECDSA-verified voucher redemption engine, multi-badge spans, chat/channel ID normalization | `ApplicationLoader`, `DialogsActivity`, `DialogCell`, `ChatAvatarContainer`, `ChatMessageCell`, `ProfileActivity`, `UserCell`, `LaunchActivity`, `Browser` |
 | `HerProfileCloud` | Firebase RTDB banner image + gradient name sync & drawer (`hergram/users/$uid`) | `ProfileActivity` (`TopView` & `updateProfileData`) |
-| `HerAntiDelete` | Intercepts remote deletions when enabled and keeps messages with `[Удалено]` marker | `MessagesController`, `ChatMessageCell` |
-| `HerEditHistory` | Captures pre-edit message revisions locally and renders history sheet | `MessagesController`, `ChatActivity` |
+| `HerAntiDelete` | Intercepts remote deletions, caches `deletedLayerPaint` for desaturated gray bubbles + `удалено · ` label | `MessagesController`, `ChatMessageCell` |
+| `HerEditHistory` | Logs pre-edit revisions locally, animated sheet with word-level LCS diff + smooth 420ms morph | `MessagesController`, `ChatActivity`, `ChatMessageCell`, `ChatListItemAnimator` |
 | `HerCleanLinks` | Strips tracking query parameters (`utm_*`, `fbclid`, `yclid`, etc.) | `Browser.openUrl` |
 | `HerStreaks` | Daily chat activity streaks (`🔥`) and streak milestone sheet | `ChatActivity`, `ChatAvatarContainer`, `DialogCell` |
 | `HerLyrics` | Lyrics lookup & modal reader sheet | `AudioPlayerAlert` |
-| `HerPrivacy` | Phone/username masking + `FLAG_SECURE` window lock for streaming | `LaunchActivity`, `SettingsActivity`, `ProfileActivity` |
+| `HerPrivacy` | Phone/username masking, `FLAG_SECURE`, and accidental call confirmation dialog | `LaunchActivity`, `SettingsActivity`, `ProfileActivity`, `ChatActivity` |
 | `HerChannelInvite` | Soft prompt inviting users to official channel `https://t.me/HerDlz10` | `DialogsActivity.onResume` |
 | `HerKittyVault` | Easter egg showcase for the 4 HerMax kitty mascots + procedural `AudioTrack` purr synth | `MainTabsActivity` (7x tap on Chats tab) & `HerStudioActivity` |
 | `HerUpdater` | Lightweight client version metadata check | `HerStudioActivity` |
@@ -39,4 +39,4 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 
 ## Upstream Boundary
 
-Upstream Telegram Android (`DrKLO/Telegram`, `3de37c8cfb039452be7398909461da6288babf15`) remains governed by its own GPLv2 license outside this repository. Only original `@dlz10.xyz` modules, first-party artwork, minimal integration patch, and tooling live here under `LicenseRef-HerGram-AllRightsReserved-ReadOnly`.
+Upstream Telegram Android (`DrKLO/Telegram`, `3de37c8cfb039452be7398909461da6288babf15`) remains governed by its own GPLv2 license outside this repository. Only original `@dlz10.xyz` modules, first-party artwork, minimal scrubbed integration patch, and tooling live here under `LicenseRef-HerGram-AllRightsReserved-ReadOnly`.

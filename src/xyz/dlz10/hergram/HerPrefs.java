@@ -20,6 +20,10 @@ public final class HerPrefs {
     public static final int SHAPE_SQUIRCLE = 1;
     public static final int SHAPE_SCALLOP = 2;
     public static final int SHAPE_PILL = 3;
+    public static final int SHAPE_HEX = 4;
+    public static final int SHAPE_CRYSTAL = 5;
+    public static final int SHAPE_HEART = 6;
+    public static final int SHAPE_STAR = 7;
 
     private HerPrefs() {
     }
@@ -42,6 +46,14 @@ public final class HerPrefs {
 
     public static void setThemeSeed(int color) {
         prefs().edit().putInt("ui_theme_seed", color).apply();
+    }
+
+    public static int bubbleTintStrength() {
+        return prefs().getInt("ui_bubble_tint", 1);
+    }
+
+    public static void setBubbleTintStrength(int level) {
+        prefs().edit().putInt("ui_bubble_tint", Math.max(0, Math.min(2, level))).apply();
     }
 
     public static boolean useWallpaperMonet() {
@@ -68,6 +80,14 @@ public final class HerPrefs {
         prefs().edit().putBoolean("chat_anti_delete", on).apply();
     }
 
+    public static boolean antiDeleteGrayStyle() {
+        return prefs().getBoolean("chat_anti_delete_gray", true);
+    }
+
+    public static void setAntiDeleteGrayStyle(boolean on) {
+        prefs().edit().putBoolean("chat_anti_delete_gray", on).apply();
+    }
+
     public static boolean editHistory() {
         return prefs().getBoolean("chat_edit_history", true);
     }
@@ -76,12 +96,44 @@ public final class HerPrefs {
         prefs().edit().putBoolean("chat_edit_history", on).apply();
     }
 
+    public static boolean smoothEdits() {
+        return prefs().getBoolean("chat_smooth_edits", true);
+    }
+
+    public static void setSmoothEdits(boolean on) {
+        prefs().edit().putBoolean("chat_smooth_edits", on).apply();
+    }
+
+    public static boolean showEditCount() {
+        return prefs().getBoolean("chat_show_edit_count", true);
+    }
+
+    public static void setShowEditCount(boolean on) {
+        prefs().edit().putBoolean("chat_show_edit_count", on).apply();
+    }
+
     public static boolean cleanShareLinks() {
         return prefs().getBoolean("chat_clean_links", true);
     }
 
     public static void setCleanShareLinks(boolean on) {
         prefs().edit().putBoolean("chat_clean_links", on).apply();
+    }
+
+    public static boolean confirmCalls() {
+        return prefs().getBoolean("chat_confirm_calls", false);
+    }
+
+    public static void setConfirmCalls(boolean on) {
+        prefs().edit().putBoolean("chat_confirm_calls", on).apply();
+    }
+
+    public static boolean showPeerIdInProfile() {
+        return prefs().getBoolean("profile_show_peer_id", true);
+    }
+
+    public static void setShowPeerIdInProfile(boolean on) {
+        prefs().edit().putBoolean("profile_show_peer_id", on).apply();
     }
 
     public static boolean hideAllChatsTab() {

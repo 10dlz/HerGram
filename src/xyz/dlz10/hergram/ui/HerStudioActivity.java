@@ -38,11 +38,13 @@ public class HerStudioActivity extends UniversalFragment {
     private static final int ID_CHATS = 2;
     private static final int ID_PROFILE_CLOUD = 3;
     private static final int ID_BADGES = 4;
-    private static final int ID_PRIVACY = 5;
-    private static final int ID_KITTIES = 6;
-    private static final int ID_UPDATES = 7;
-    private static final int ID_CHANNEL = 8;
-    private static final int ID_DEV = 9;
+    private static final int ID_REDEEM_BADGE = 5;
+    private static final int ID_SUPPORTER = 6;
+    private static final int ID_PRIVACY = 7;
+    private static final int ID_KITTIES = 8;
+    private static final int ID_UPDATES = 9;
+    private static final int ID_CHANNEL = 10;
+    private static final int ID_DEV = 11;
 
     private View headerCard;
     private View channelCard;
@@ -61,11 +63,14 @@ public class HerStudioActivity extends UniversalFragment {
         }
 
         items.add(UItem.asHeader("Модули HerGram"));
-        items.add(UItem.asButton(ID_APPEARANCE, R.drawable.hergram_ic_palette, "Оформление и иконки", "HerMax Violet • Формы"));
-        items.add(UItem.asButton(ID_CHATS, R.drawable.hergram_ic_chat_bubble, "Чаты и защита", "Антиудаление • Правки • Ссылки"));
+        items.add(UItem.asButton(ID_APPEARANCE, R.drawable.hergram_ic_palette, "Оформление и иконки", "10 тем • 8 форм • Пузыри"));
+        items.add(UItem.asButton(ID_CHATS, R.drawable.hergram_ic_chat_bubble, "Чаты и AyuGram 2.0", "Серые удалённые • Diff правок"));
         items.add(UItem.asButton(ID_PROFILE_CLOUD, R.drawable.hergram_ic_account_circle, "Облачный профиль", "Баннер и градиент в Firebase"));
         int badgesCount = HerCloudBadges.all().size();
-        items.add(UItem.asButton(ID_BADGES, R.drawable.hergram_ic_badge, "Облачные значки", badgesCount == 0 ? "Синхр. • пусто" : badgesCount + " шт."));
+        items.add(UItem.asButton(ID_BADGES, R.drawable.hergram_ic_badge, "Облачные значки",
+                HerCloudBadges.CATALOG_LIST.size() + " стилей · " + (badgesCount == 0 ? "пусто" : badgesCount + " активных")));
+        items.add(UItem.asButton(ID_REDEEM_BADGE, R.drawable.hergram_ic_redeem, "Активировать код значка", "Ввести код ABCD_123FHG456"));
+        items.add(UItem.asButton(ID_SUPPORTER, R.drawable.hergram_ic_volunteer_activism, "Значок Саппортера (Донат)", "Поддержать проект и автора"));
         items.add(UItem.asButton(ID_PRIVACY, R.drawable.hergram_ic_shield_person, "Приватность и стриминг", "Маскировка номера и экрана"));
         items.add(UItem.asButton(ID_KITTIES, R.drawable.hergram_ic_pets, "Котики HerMax", "Пасхалка с талисманами"));
         items.add(UItem.asShadow(null));
@@ -97,6 +102,20 @@ public class HerStudioActivity extends UniversalFragment {
                 break;
             case ID_BADGES:
                 presentFragment(new HerBadgesActivity());
+                break;
+            case ID_REDEEM_BADGE:
+                HerCloudBadges.openRedeemDialog(getContext(), currentAccount, null, () -> {
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                });
+                break;
+            case ID_SUPPORTER:
+                HerCloudBadges.showSupporterDialog(getContext(), currentAccount, () -> {
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                });
                 break;
             case ID_PRIVACY:
                 presentFragment(new HerPrivacyActivity());
@@ -199,7 +218,7 @@ public class HerStudioActivity extends UniversalFragment {
         card.addView(title);
 
         TextView body = new TextView(ctx);
-        body.setText("Новые сборки, раздача облачных значков и новости от " + HerBrand.AUTHOR_HANDLE + ": " + HerBrand.CHANNEL_URL);
+        body.setText("Новые сборки, коды на значки и новости от " + HerBrand.AUTHOR_HANDLE + ": " + HerBrand.CHANNEL_URL);
         body.setTextColor(pal.inkMuted);
         body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         card.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 12));
