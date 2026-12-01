@@ -43,6 +43,11 @@ on:
         required: false
         default: ""
         type: string
+      attach_apk:
+        description: "Attach release APK file (<= 50 MB) directly in channel post"
+        required: false
+        default: true
+        type: boolean
       pin:
         description: "Pin message in channel"
         required: false
@@ -79,5 +84,6 @@ jobs:
           BADGE_CODE: ${{ inputs.badge_code }}
           BUTTON_TEXT: ${{ inputs.button_text }}
           BUTTON_URL: ${{ inputs.button_url }}
+          ATTACH_APK: ${{ github.event_name == 'release' && 'true' || inputs.attach_apk }}
           PIN_POST: ${{ inputs.pin }}
         run: python tools/tg_announce.py
