@@ -60,6 +60,27 @@ public final class HerPrivacy {
             proceed.run();
             return;
         }
+        String sub = TextUtils.isEmpty(targetTitle)
+                ? "Подтвердите вызов (включена защита от случайного нажатия)."
+                : "Собеседник: " + targetTitle;
+        showConfirmCardDialog(context, video ? "Начать видеозвонок?" : "Позвонить?", sub, video ? "Видео" : "Позвонить", proceed);
+    }
+
+    public static void runWithSendConfirmation(Context context, String itemLabel, Runnable proceed) {
+        if (proceed == null) return;
+        if (context == null) {
+            proceed.run();
+            return;
+        }
+        String label = TextUtils.isEmpty(itemLabel) ? "сообщение" : itemLabel;
+        showConfirmCardDialog(context,
+                "Отправить " + label + "?",
+                "Включена защита от случайной отправки одним нажатием.",
+                "Отправить",
+                proceed);
+    }
+
+    private static void showConfirmCardDialog(Context context, String heading, String subText, String confirmText, Runnable proceed) {
         try {
             HerDesign.Palette pal = HerDesign.palette();
             Dialog dialog = new Dialog(context);
@@ -74,7 +95,7 @@ public final class HerPrivacy {
             card.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(20), AndroidUtilities.dp(20), AndroidUtilities.dp(16));
 
             TextView title = new TextView(context);
-            title.setText(video ? "Начать видеозвонок?" : "Позвонить?");
+            title.setText(heading);
             title.setTextColor(pal.ink);
             title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             title.setTypeface(AndroidUtilities.bold());
@@ -82,9 +103,7 @@ public final class HerPrivacy {
             card.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
 
             TextView sub = new TextView(context);
-            sub.setText(TextUtils.isEmpty(targetTitle)
-                    ? "Подтвердите вызов (включена защита от случайного нажатия)."
-                    : "Собеседник: " + targetTitle);
+            sub.setText(subText);
             sub.setTextColor(pal.inkMuted);
             sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             sub.setGravity(Gravity.CENTER);
@@ -103,18 +122,18 @@ public final class HerPrivacy {
             cancel.setOnClickListener(v -> dialog.dismiss());
             row.addView(cancel, LayoutHelper.createLinear(0, 42, 1f, 0, 0, 8, 0));
 
-            TextView call = new TextView(context);
-            call.setText(video ? "Видео" : "Позвонить");
-            call.setTextColor(pal.onAccent);
-            call.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            call.setTypeface(AndroidUtilities.bold());
-            call.setGravity(Gravity.CENTER);
-            call.setBackground(HerDesign.pill(pal.accent));
-            call.setOnClickListener(v -> {
+            TextView ok = new TextView(context);
+            ok.setText(confirmText);
+            ok.setTextColor(pal.onAccent);
+            ok.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            ok.setTypeface(AndroidUtilities.bold());
+            ok.setGravity(Gravity.CENTER);
+            ok.setBackground(HerDesign.pill(pal.accent));
+            ok.setOnClickListener(v -> {
                 dialog.dismiss();
                 proceed.run();
             });
-            row.addView(call, LayoutHelper.createLinear(0, 42, 1f));
+            row.addView(ok, LayoutHelper.createLinear(0, 42, 1f));
 
             card.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             dialog.setContentView(card, new ViewGroup.LayoutParams(AndroidUtilities.dp(296), ViewGroup.LayoutParams.WRAP_CONTENT));

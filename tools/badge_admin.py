@@ -471,6 +471,43 @@ def cmd_revoke_code(secret: dict, code_or_cid: str) -> None:
     print(f"Ваучер удалён/отозван: {code_or_cid} (cid={cid})")
 
 
+def post_code_drop(res: dict, chat_id: str = "@HerGramMod", title: str = "", message: str = "") -> None:
+    try:
+        import tg_announce  # local sibling in tools/
+    except ImportError:
+        tools_dir = os.path.dirname(os.path.abspath(__file__))
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import tg_announce
+
+    token = tg_announce._load_token()
+    presets = res.get("presets") or "supporter"
+    uses = int(res.get("uses") or 1)
+    code = str(res.get("code") or "").strip()
+    post_title = (title or "").strip() or (f"Раздача значка {presets}!" if code else "Новости HerGram")
+    default_msg = (
+        f"Новый код на облачный значок **HerGram** (осталось активаций: `{uses}`).\n\n"
+        "- Открой **HerGram -> Настройки -> Активировать код значка**\n"
+        "- Или нажми кнопку ниже для активации через **HerStore**"
+        if code else "Свежие новости и обновления экосистемы HerGram."
+    )
+    post_msg = (message or "").strip() or default_msg
+    text, kb = tg_announce.build_news_post("hergram", post_title, post_msg, code, "", "")
+    out = tg_announce._tg_call(
+        token,
+        "sendMessage",
+        {
+            "chat_id": chat_id or "@HerGramMod",
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+            "reply_markup": {"inline_keyboard": kb},
+        },
+    )
+    msg_id = (out.get("result") or {}).get("message_id")
+    print(f"[TG] Опубликовано в {chat_id or '@HerGramMod'}: message_id={msg_id}")
+
+
 def interactive_loop(secret: dict) -> None:
     print("=== HerGram Cloud Badges Admin (PC) ===")
     print("База:", secret["firebase_rtdb"])
@@ -482,6 +519,7 @@ def interactive_loop(secret: dict) -> None:
         print("[5] Отозвать (удалить) код или cid")
         print("[6] Список всех выданных значков")
         print("[7] Каталог всех 28 пресетов значков")
+        print("[8] Выложить существующий код / пост-анонс в @HerGramMod")
         print("[0] Выход")
         ch = input("Выбор> ").strip()
         if ch == "0":
@@ -501,13 +539,18 @@ def interactive_loop(secret: dict) -> None:
                 t_ru = input("Своё название значка (Enter = по умолчанию): ").strip()
                 c1 = input("Свой цвет HEX (Enter = по умолчанию): ").strip()
                 print("")
+                generated = []
                 for idx in range(count):
                     res = create_code(secret, presets, uses, prefix, custom, allow_c, title_ru=t_ru, color=c1)
+                    generated.append(res)
                     print(f"--- Код #{idx + 1} ---")
                     print(f"  КОД          : {res['code']}")
                     print(f"  TG ссылка    : {res['tg_link']}")
                     print(f"  Web ссылка   : {res['web_link']}")
                     print(f"  Активации    : 0/{res['uses']} | Значки: {res['presets']}")
+                if len(generated) == 1 and input("\nОпубликовать этот код постом в @HerGramMod? [y/N]: ").strip().lower() == "y":
+                    chat_id = input("Канал (Enter = @HerGramMod): ").strip() or "@HerGramMod"
+                    post_code_drop(generated[0], chat_id=chat_id)
             elif ch == "2":
                 raw_peer = int(input("Telegram ID (человек >0, группа/канал с -100 или -): ").strip())
                 peer = normalize_peer_id(raw_peer)
@@ -551,6 +594,12 @@ def interactive_loop(secret: dict) -> None:
                 cmd_list(secret)
             elif ch == "7":
                 print_presets()
+            elif ch == "8":
+                chat_id = input("Канал (Enter = @HerGramMod): ").strip() or "@HerGramMod"
+                code = input("Код значка (Enter = только текстовый пост): ").strip().upper()
+                title = input("Заголовок (Enter = стандарт): ").strip()
+                msg = input("Текст поста (Enter = стандарт): ").strip()
+                post_code_drop({"code": code, "presets": "supporter", "uses": 1}, chat_id=chat_id, title=title, message=msg)
         except Exception as exc:
             print(f"[ОШИБКА] {exc}")
 
@@ -596,6 +645,10 @@ def main() -> int:
     gc.add_argument("--color2", default="")
     gc.add_argument("--shape", type=int, default=-1)
     gc.add_argument("--url", default=CHANNEL_URL)
+    gc.add_argument("--post", action="store_true", help="Automatically post generated code to @HerGramMod")
+    gc.add_argument("--post-chat", default="@HerGramMod", help="Target Telegram channel for --post")
+    gc.add_argument("--post-title", default="", help="Custom Telegram post heading for --post")
+    gc.add_argument("--post-msg", default="", help="Custom Telegram post text for --post")
 
     rc = sub.add_parser("revoke-code", help="Delete/revoke voucher code or cid")
     rc.add_argument("target", help="Exact code or cid (v_...)")
@@ -666,6 +719,8 @@ def main() -> int:
             print(f"TG_LINK={res['tg_link']}")
             print(f"WEB_LINK={res['web_link']}")
             print(f"USES=0/{res['uses']} PRESETS={res['presets']} ALLOW_CHATS={res['allow_chats']}")
+            if args.post and idx == 0:
+                post_code_drop(res, chat_id=args.post_chat, title=args.post_title, message=args.post_msg)
             if args.count > 1 and idx + 1 < args.count:
                 print("-" * 48)
         return 0

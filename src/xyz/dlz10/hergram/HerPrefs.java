@@ -64,6 +64,22 @@ public final class HerPrefs {
         prefs().edit().putBoolean("ui_use_monet", on).apply();
     }
 
+    public static boolean glassTabLens() {
+        return prefs().getBoolean("ui_glass_tab_lens", true);
+    }
+
+    public static void setGlassTabLens(boolean on) {
+        prefs().edit().putBoolean("ui_glass_tab_lens", on).apply();
+    }
+
+    public static int glassChromaticLevel() {
+        return prefs().getInt("ui_glass_chromatic", 1);
+    }
+
+    public static void setGlassChromaticLevel(int level) {
+        prefs().edit().putInt("ui_glass_chromatic", Math.max(0, Math.min(2, level))).apply();
+    }
+
     public static int avatarShape() {
         return prefs().getInt("ui_avatar_shape", SHAPE_CIRCLE);
     }
@@ -211,6 +227,38 @@ public final class HerPrefs {
 
     public static void setBlockScreenshots(boolean on) {
         prefs().edit().putBoolean("privacy_block_screenshots", on).apply();
+    }
+
+    public static boolean stealthRead() {
+        return prefs().getBoolean("privacy_stealth_read", false);
+    }
+
+    public static void setStealthRead(boolean on) {
+        prefs().edit().putBoolean("privacy_stealth_read", on).apply();
+    }
+
+    public static boolean hideTyping() {
+        return prefs().getBoolean("privacy_hide_typing", false);
+    }
+
+    public static void setHideTyping(boolean on) {
+        prefs().edit().putBoolean("privacy_hide_typing", on).apply();
+    }
+
+    public static boolean hideVoiceListenAck() {
+        return prefs().getBoolean("privacy_hide_voice_listen", false);
+    }
+
+    public static void setHideVoiceListenAck(boolean on) {
+        prefs().edit().putBoolean("privacy_hide_voice_listen", on).apply();
+    }
+
+    public static boolean confirmStickers() {
+        return prefs().getBoolean("privacy_confirm_stickers", false);
+    }
+
+    public static void setConfirmStickers(boolean on) {
+        prefs().edit().putBoolean("privacy_confirm_stickers", on).apply();
     }
 
     public static boolean channelInviteShown() {

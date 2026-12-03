@@ -30,6 +30,9 @@ python tools/badge_admin.py gen-code --preset supporter,star --uses 25 --code AB
 # Сгенерировать сразу пачку из 5 одноразовых кодов
 python tools/badge_admin.py gen-code --preset supporter --uses 1 --count 5
 
+# Сгенерировать сложный код и сразу выложить постом в @HerGramMod (нужен TG_BOT_TOKEN или tools/tg_secret.json)
+python tools/badge_admin.py gen-code --preset supporter --uses 10 --prefix DROP --post
+
 # Проверить статистику активаций кодов
 python tools/badge_admin.py codes
 

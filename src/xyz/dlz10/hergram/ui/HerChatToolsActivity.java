@@ -40,6 +40,8 @@ public class HerChatToolsActivity extends UniversalFragment {
     private static final int ID_INPUT_LINES = 13;
     private static final int ID_INPUT_SP = 14;
 
+    private static final int ID_VIEW_DELETED_ARCHIVE = 15;
+
     @Override
     protected CharSequence getTitle() {
         return "Чаты и AyuGram";
@@ -47,7 +49,7 @@ public class HerChatToolsActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("AyuGram 2.0 — Удалённые и правки"));
+        items.add(UItem.asHeader("AyuGram 2.1 — Удалённые и правки"));
         items.add(UItem.asButtonCheck(ID_ANTI_DELETE, "Антиудаление сообщений", "Сохранять удалённые сообщения в чатах (" + HerAntiDelete.count() + " шт.)")
                 .setChecked(HerPrefs.antiDelete()));
         items.add(UItem.asButtonCheck(ID_ANTI_DELETE_GRAY, "Серый стиль для удалённых", "Делает удалённые сообщения приглушённо-серыми с пометкой «удалено»")
@@ -58,7 +60,11 @@ public class HerChatToolsActivity extends UniversalFragment {
                 .setChecked(HerPrefs.smoothEdits()));
         items.add(UItem.asButtonCheck(ID_SHOW_EDIT_COUNT, "Счётчик правок в подписи", "Показывает (2) в строке времени, если есть история")
                 .setChecked(HerPrefs.showEditCount()));
-        if (HerAntiDelete.count() > 0) {
+        int archiveCount = HerAntiDelete.logCount();
+        items.add(UItem.asButton(ID_VIEW_DELETED_ARCHIVE, R.drawable.hergram_ic_visibility,
+                "Архив удалённых (" + archiveCount + ")",
+                archiveCount == 0 ? "Пусто · тексты появятся после удаления" : "Нажмите, чтобы просмотреть и скопировать"));
+        if (HerAntiDelete.count() > 0 || archiveCount > 0) {
             items.add(UItem.asButton(ID_CLEAR_DELETED, R.drawable.hergram_ic_delete, "Очистить архив удалённых", HerAntiDelete.count() + " записей"));
         }
         items.add(UItem.asShadow(null));
@@ -104,6 +110,9 @@ public class HerChatToolsActivity extends UniversalFragment {
             case ID_SHOW_EDIT_COUNT:
                 HerPrefs.setShowEditCount(!HerPrefs.showEditCount());
                 break;
+            case ID_VIEW_DELETED_ARCHIVE:
+                HerAntiDelete.showArchiveDialog(getContext());
+                return;
             case ID_CLEAR_DELETED:
                 if (getContext() != null) {
                     new AlertDialog.Builder(getContext())

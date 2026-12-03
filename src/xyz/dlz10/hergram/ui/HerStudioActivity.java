@@ -63,15 +63,15 @@ public class HerStudioActivity extends UniversalFragment {
         }
 
         items.add(UItem.asHeader("Модули HerGram"));
-        items.add(UItem.asButton(ID_APPEARANCE, R.drawable.hergram_ic_palette, "Оформление и иконки", "10 тем • 8 форм • Пузыри"));
-        items.add(UItem.asButton(ID_CHATS, R.drawable.hergram_ic_chat_bubble, "Чаты и AyuGram 2.0", "Серые удалённые • Diff правок"));
+        items.add(UItem.asButton(ID_APPEARANCE, R.drawable.hergram_ic_palette, "Оформление и иконки", "Liquid Glass · 10 тем · Живое превью"));
+        items.add(UItem.asButton(ID_CHATS, R.drawable.hergram_ic_chat_bubble, "Чаты и AyuGram 2.1", "Архив удалённых · Серые пузыри · Diff"));
         items.add(UItem.asButton(ID_PROFILE_CLOUD, R.drawable.hergram_ic_account_circle, "Облачный профиль", "Баннер и градиент в Firebase"));
         int badgesCount = HerCloudBadges.all().size();
         items.add(UItem.asButton(ID_BADGES, R.drawable.hergram_ic_badge, "Облачные значки",
                 HerCloudBadges.CATALOG_LIST.size() + " стилей · " + (badgesCount == 0 ? "пусто" : badgesCount + " активных")));
         items.add(UItem.asButton(ID_REDEEM_BADGE, R.drawable.hergram_ic_redeem, "Активировать код значка", "Ввести код ABCD_123FHG456"));
         items.add(UItem.asButton(ID_SUPPORTER, R.drawable.hergram_ic_volunteer_activism, "Значок Саппортера (Донат)", "Поддержать проект и автора"));
-        items.add(UItem.asButton(ID_PRIVACY, R.drawable.hergram_ic_shield_person, "Приватность и стриминг", "Маскировка номера и экрана"));
+        items.add(UItem.asButton(ID_PRIVACY, R.drawable.hergram_ic_shield_person, "Приватность и стриминг", "Невидимка · Нечиталка · FLAG_SECURE"));
         items.add(UItem.asButton(ID_KITTIES, R.drawable.hergram_ic_pets, "Котики HerMax", "Пасхалка с талисманами"));
         items.add(UItem.asShadow(null));
 
@@ -127,9 +127,8 @@ public class HerStudioActivity extends UniversalFragment {
                 HerUpdater.checkNow(info -> {
                     if (info == null) {
                         BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Не удалось проверить обновления в Firebase").show();
-                    } else if (info.newer) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Доступна версия " + info.version + " в " + HerBrand.CHANNEL_HANDLE).show();
-                        Browser.openUrl(getContext(), info.apkUrl);
+                    } else if (info.newer || !info.changelog.isEmpty()) {
+                        HerUpdater.showUpdateDialog(getContext(), info);
                     } else {
                         BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "У вас актуальный HerGram " + HerBrand.APP_VERSION).show();
                     }

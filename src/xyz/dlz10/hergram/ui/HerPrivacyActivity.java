@@ -23,6 +23,10 @@ public class HerPrivacyActivity extends UniversalFragment {
     private static final int ID_HIDE_PHONE = 1;
     private static final int ID_HIDE_USER = 2;
     private static final int ID_SCREENSHOTS = 3;
+    private static final int ID_STEALTH_READ = 4;
+    private static final int ID_HIDE_TYPING = 5;
+    private static final int ID_HIDE_VOICE_ACK = 6;
+    private static final int ID_CONFIRM_STICKERS = 7;
 
     @Override
     protected CharSequence getTitle() {
@@ -31,6 +35,17 @@ public class HerPrivacyActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asHeader("Режим невидимки (Нечиталка)"));
+        items.add(UItem.asButtonCheck(ID_STEALTH_READ, "Не читать сообщения (Невидимка)", "Собеседник не увидит две галочки при открытии чата")
+                .setChecked(HerPrefs.stealthRead()));
+        items.add(UItem.asButtonCheck(ID_HIDE_TYPING, "Скрывать статус «печатает…»", "Не отправляет индикатор набора текста и записи голосовых")
+                .setChecked(HerPrefs.hideTyping()));
+        items.add(UItem.asButtonCheck(ID_HIDE_VOICE_ACK, "Скрывать прослушивание ГС и кружков", "Метка прослушивания не уходит на сервер")
+                .setChecked(HerPrefs.hideVoiceListenAck()));
+        items.add(UItem.asButtonCheck(ID_CONFIRM_STICKERS, "Подтверждать отправку стикеров", "Запрашивает подтверждение перед отправкой")
+                .setChecked(HerPrefs.confirmStickers()));
+        items.add(UItem.asShadow("Быстрый переключатель «Невидимка» также доступен в меню списка чатов (три точки)."));
+
         items.add(UItem.asHeader("Режим стримера"));
         items.add(UItem.asButtonCheck(ID_HIDE_PHONE, "Скрывать номер телефона", "Маскирует ваш номер в настройках и меню")
                 .setChecked(HerPrefs.streamerHidePhone()));
@@ -47,6 +62,18 @@ public class HerPrivacyActivity extends UniversalFragment {
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         switch (item.id) {
+            case ID_STEALTH_READ:
+                HerPrefs.setStealthRead(!HerPrefs.stealthRead());
+                break;
+            case ID_HIDE_TYPING:
+                HerPrefs.setHideTyping(!HerPrefs.hideTyping());
+                break;
+            case ID_HIDE_VOICE_ACK:
+                HerPrefs.setHideVoiceListenAck(!HerPrefs.hideVoiceListenAck());
+                break;
+            case ID_CONFIRM_STICKERS:
+                HerPrefs.setConfirmStickers(!HerPrefs.confirmStickers());
+                break;
             case ID_HIDE_PHONE:
                 HerPrefs.setStreamerHidePhone(!HerPrefs.streamerHidePhone());
                 break;
