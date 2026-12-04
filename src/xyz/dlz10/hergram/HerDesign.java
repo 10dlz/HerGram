@@ -76,8 +76,12 @@ public final class HerDesign {
         public final int onAccent;
         public final int ink;
         public final int inkMuted;
+        public final int outline;
+        public final int container;
+        public final int onContainer;
 
-        Palette(boolean dark, int bg, int surface, int surfaceAlt, int accent, int accentDim, int onAccent, int ink, int inkMuted) {
+        Palette(boolean dark, int bg, int surface, int surfaceAlt, int accent, int accentDim, int onAccent,
+                int ink, int inkMuted, int outline, int container, int onContainer) {
             this.dark = dark;
             this.bg = bg;
             this.surface = surface;
@@ -87,38 +91,34 @@ public final class HerDesign {
             this.onAccent = onAccent;
             this.ink = ink;
             this.inkMuted = inkMuted;
+            this.outline = outline;
+            this.container = container;
+            this.onContainer = onContainer;
         }
     }
-
-    private static final Palette DARK = new Palette(
-            true,
-            0xFF110E19,
-            0xFF1C172B,
-            0xFF29213D,
-            0xFFD0BCFF,
-            0xFF633FA8,
-            0xFF381E72,
-            0xFFF2EDFF,
-            0xFFB4A9CD
-    );
-
-    private static final Palette LIGHT = new Palette(
-            false,
-            0xFFF8F4FF,
-            0xFFEEE6FF,
-            0xFFE2D4FF,
-            0xFF633FA8,
-            0xFFD0BCFF,
-            0xFFFFFFFF,
-            0xFF1D1431,
-            0xFF5D4F7A
-    );
 
     private HerDesign() {
     }
 
+    /**
+     * Dynamically derives the active Material You 3 tonal palette from the user's chosen seed & mode.
+     */
     public static Palette palette() {
-        return Theme.isCurrentThemeDark() ? DARK : LIGHT;
+        HerTheme.TonalScheme s = HerTheme.scheme();
+        return new Palette(
+                s.dark,
+                s.bg,
+                s.surface,
+                s.surfaceHigh,
+                s.primary,
+                s.primaryContainer,
+                s.onPrimary,
+                s.ink,
+                s.inkMuted,
+                s.outline,
+                s.primaryContainer,
+                s.onPrimaryContainer
+        );
     }
 
     public static GradientDrawable squircle(int color, float radiusDp) {
@@ -151,14 +151,59 @@ public final class HerDesign {
     }
 
     /**
-     * Builds a smooth scalloped silhouette centered at (cx, cy).
+     * Builds a crisp, unmistakable Material You 3 Expressive scalloped wave silhouette.
      */
     public static Path buildScallopPath(float cx, float cy, float radius, int lobes) {
+        return buildWavePath(cx, cy, radius, lobes, lobes <= 4 ? 0.18f : (lobes <= 9 ? 0.14f : 0.115f));
+    }
+
+    /**
+     * Parametric Material You 3 expressive wave / cookie / clover / flower silhouette.
+     */
+    public static Path buildWavePath(float cx, float cy, float radius, int lobes, float amp) {
         Path path = new Path();
-        final int steps = 96;
+        final int steps = Math.max(96, lobes * 14);
+        final float base = 1.0f - amp;
+        final double phase = (lobes == 4) ? (Math.PI / 4.0) : (-Math.PI / 2.0);
         for (int i = 0; i <= steps; i++) {
             double theta = (Math.PI * 2.0 * i) / steps;
-            double r = radius * (0.91 + 0.09 * Math.cos(lobes * theta));
+            double r = radius * (base + amp * Math.cos(lobes * (theta - phase)));
+            float x = cx + (float) (r * Math.cos(theta));
+            float y = cy + (float) (r * Math.sin(theta));
+            if (i == 0) path.moveTo(x, y);
+            else path.lineTo(x, y);
+        }
+        path.close();
+        return path;
+    }
+
+    /**
+     * Material You 3 Arch silhouette (semicircular dome top + rounded squircle base).
+     */
+    public static Path buildArchPath(float cx, float cy, float rx, float ry) {
+        Path path = new Path();
+        float left = cx - rx;
+        float top = cy - ry;
+        float right = cx + rx;
+        float bottom = cy + ry;
+        float botR = Math.min(rx, ry) * 0.34f;
+        float[] radii = {rx, ry, rx, ry, botR, botR, botR, botR};
+        path.addRoundRect(new RectF(left, top, right, bottom), radii, Path.Direction.CW);
+        return path;
+    }
+
+    /**
+     * Smooth Material You 3 soft-burst 10-point silhouette.
+     */
+    public static Path buildSoftBurstPath(float cx, float cy, float radius) {
+        Path path = new Path();
+        final int lobes = 10;
+        final int steps = 140;
+        for (int i = 0; i <= steps; i++) {
+            double theta = (Math.PI * 2.0 * i) / steps;
+            double wave = Math.cos(lobes * theta);
+            double shaped = Math.signum(wave) * Math.pow(Math.abs(wave), 0.72);
+            double r = radius * (0.85 + 0.15 * shaped);
             float x = cx + (float) (r * Math.cos(theta));
             float y = cy + (float) (r * Math.sin(theta));
             if (i == 0) path.moveTo(x, y);

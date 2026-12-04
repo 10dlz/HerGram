@@ -24,6 +24,20 @@ public final class HerPrefs {
     public static final int SHAPE_CRYSTAL = 5;
     public static final int SHAPE_HEART = 6;
     public static final int SHAPE_STAR = 7;
+    public static final int SHAPE_CLOVER4 = 8;
+    public static final int SHAPE_COOKIE7 = 9;
+    public static final int SHAPE_FLOWER9 = 10;
+    public static final int SHAPE_ARCH = 11;
+
+    public static final int SURFACE_AUTO = 0;
+    public static final int SURFACE_LIGHT = 1;
+    public static final int SURFACE_DARK = 2;
+    public static final int SURFACE_AMOLED = 3;
+
+    public static final int NAV_IOS26_GLASS = 0;
+    public static final int NAV_M3_PILL = 1;
+    public static final int NAV_MINIMAL_NO_PLAQUE = 2;
+    public static final int NAV_STOCK = 3;
 
     private HerPrefs() {
     }
@@ -45,7 +59,23 @@ public final class HerPrefs {
     }
 
     public static void setThemeSeed(int color) {
-        prefs().edit().putInt("ui_theme_seed", color).apply();
+        prefs().edit().putInt("ui_theme_seed", color | 0xFF000000).apply();
+    }
+
+    public static int themeSurfaceMode() {
+        return prefs().getInt("ui_surface_mode", SURFACE_AUTO);
+    }
+
+    public static void setThemeSurfaceMode(int mode) {
+        prefs().edit().putInt("ui_surface_mode", Math.max(0, Math.min(3, mode))).apply();
+    }
+
+    public static int themeContrast() {
+        return prefs().getInt("ui_theme_contrast", 1); // 0=pastel, 1=standard, 2=vivid
+    }
+
+    public static void setThemeContrast(int level) {
+        prefs().edit().putInt("ui_theme_contrast", Math.max(0, Math.min(2, level))).apply();
     }
 
     public static int bubbleTintStrength() {
@@ -64,12 +94,30 @@ public final class HerPrefs {
         prefs().edit().putBoolean("ui_use_monet", on).apply();
     }
 
+    public static int navBarStyle() {
+        if (!prefs().contains("ui_nav_bar_style")) {
+            return glassTabLens() ? NAV_IOS26_GLASS : NAV_STOCK;
+        }
+        return prefs().getInt("ui_nav_bar_style", NAV_IOS26_GLASS);
+    }
+
+    public static void setNavBarStyle(int style) {
+        int clamped = Math.max(0, Math.min(3, style));
+        prefs().edit()
+                .putInt("ui_nav_bar_style", clamped)
+                .putBoolean("ui_glass_tab_lens", clamped != NAV_STOCK)
+                .apply();
+    }
+
     public static boolean glassTabLens() {
         return prefs().getBoolean("ui_glass_tab_lens", true);
     }
 
     public static void setGlassTabLens(boolean on) {
-        prefs().edit().putBoolean("ui_glass_tab_lens", on).apply();
+        prefs().edit()
+                .putBoolean("ui_glass_tab_lens", on)
+                .putInt("ui_nav_bar_style", on ? NAV_IOS26_GLASS : NAV_STOCK)
+                .apply();
     }
 
     public static int glassChromaticLevel() {
@@ -80,12 +128,60 @@ public final class HerPrefs {
         prefs().edit().putInt("ui_glass_chromatic", Math.max(0, Math.min(2, level))).apply();
     }
 
+    public static boolean hideBottomFade() {
+        return prefs().getBoolean("ui_hide_bottom_fade", true);
+    }
+
+    public static void setHideBottomFade(boolean on) {
+        prefs().edit().putBoolean("ui_hide_bottom_fade", on).apply();
+    }
+
+    public static boolean compactTabs() {
+        return prefs().getBoolean("ui_compact_tabs", false);
+    }
+
+    public static void setCompactTabs(boolean on) {
+        prefs().edit().putBoolean("ui_compact_tabs", on).apply();
+    }
+
+    public static boolean hideStories() {
+        return prefs().getBoolean("ui_hide_stories", false);
+    }
+
+    public static void setHideStories(boolean on) {
+        prefs().edit().putBoolean("ui_hide_stories", on).apply();
+    }
+
+    public static boolean disableNextChannel() {
+        return prefs().getBoolean("chat_disable_next_channel", false);
+    }
+
+    public static void setDisableNextChannel(boolean on) {
+        prefs().edit().putBoolean("chat_disable_next_channel", on).apply();
+    }
+
+    public static boolean showSeconds() {
+        return prefs().getBoolean("chat_show_seconds", false);
+    }
+
+    public static void setShowSeconds(boolean on) {
+        prefs().edit().putBoolean("chat_show_seconds", on).apply();
+    }
+
+    public static boolean disableWelcomeBanner() {
+        return prefs().getBoolean("ui_disable_welcome_banner", true);
+    }
+
+    public static void setDisableWelcomeBanner(boolean on) {
+        prefs().edit().putBoolean("ui_disable_welcome_banner", on).apply();
+    }
+
     public static int avatarShape() {
         return prefs().getInt("ui_avatar_shape", SHAPE_CIRCLE);
     }
 
     public static void setAvatarShape(int shape) {
-        prefs().edit().putInt("ui_avatar_shape", shape).apply();
+        prefs().edit().putInt("ui_avatar_shape", Math.max(0, Math.min(11, shape))).apply();
     }
 
     public static boolean antiDelete() {

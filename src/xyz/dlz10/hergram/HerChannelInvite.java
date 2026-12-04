@@ -44,13 +44,12 @@ public final class HerChannelInvite {
             shownThisSession = true;
             AndroidUtilities.runOnUIThread(() -> {
                 if (!activity.isFinishing()) {
-                    showWelcomeCapsule(activity);
                     showInviteDialog(activity);
                 }
             }, 600);
             return;
         }
-        if (!shownThisSession) {
+        if (!shownThisSession && !HerPrefs.disableWelcomeBanner()) {
             shownThisSession = true;
             AndroidUtilities.runOnUIThread(() -> {
                 if (!activity.isFinishing()) {

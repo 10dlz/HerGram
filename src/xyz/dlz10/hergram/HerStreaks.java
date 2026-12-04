@@ -23,15 +23,20 @@ import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.ui.Components.LayoutHelper;
 
 import java.util.Calendar;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Local daily chat streaks + HerMax Kitty Companion sheet.
+ * Local daily chat streaks (async DB backfill, zero UI-thread SQLite stalls)
+ * + HerMax Kitty Companion sheet.
  */
 public final class HerStreaks {
 
-    private static final Map<String, Integer> CACHE = new HashMap<>();
+    private static final Map<String, Integer> CACHE = new ConcurrentHashMap<>();
+    private static final Set<String> LOADING = Collections.synchronizedSet(new HashSet<>());
 
     private HerStreaks() {
     }
@@ -45,28 +50,38 @@ public final class HerStreaks {
         if (cached != null) {
             return cached;
         }
-        int computed = 0;
-        try {
-            long todayDay = epochDayNow();
-            SQLiteCursor cursor = MessagesStorage.getInstance(account).getDatabase().queryFinalized(
-                    "SELECT date FROM messages_v2 WHERE uid = ? AND out = 0 ORDER BY date DESC LIMIT 40", dialogId);
-            boolean hasYesterday = false;
-            boolean hasToday = false;
-            while (cursor.next()) {
-                long msgDay = cursor.intValue(0) / 86400L;
-                if (msgDay == todayDay) hasToday = true;
-                else if (msgDay == todayDay - 1) hasYesterday = true;
-            }
-            cursor.dispose();
-            if (hasToday || hasYesterday) {
-                computed = HerPrefs.prefs().getInt("streak_days_" + key, 0);
-                if (computed == 0 && hasToday && hasYesterday) computed = 2;
-                else if (computed == 0 && hasToday) computed = 1;
-            }
-        } catch (Throwable ignored) {
+        long today = epochDayNow();
+        long lastDay = HerPrefs.prefs().getLong("streak_last_day_" + key, 0L);
+        int stored = HerPrefs.prefs().getInt("streak_days_" + key, 0);
+        if (stored > 0 && lastDay >= today - 1) {
+            CACHE.put(key, stored);
+            return stored;
         }
-        CACHE.put(key, computed);
-        return computed;
+        CACHE.put(key, 0);
+        if (LOADING.add(key)) {
+            MessagesStorage.getInstance(account).getStorageQueue().postRunnable(() -> {
+                int computed = 0;
+                try {
+                    SQLiteCursor cursor = MessagesStorage.getInstance(account).getDatabase().queryFinalized(
+                            "SELECT date FROM messages_v2 WHERE uid = ? AND out = 0 ORDER BY date DESC LIMIT 40", dialogId);
+                    boolean hasYesterday = false;
+                    boolean hasToday = false;
+                    while (cursor.next()) {
+                        long msgDay = cursor.intValue(0) / 86400L;
+                        if (msgDay == today) hasToday = true;
+                        else if (msgDay == today - 1) hasYesterday = true;
+                    }
+                    cursor.dispose();
+                    if (hasToday || hasYesterday) {
+                        int prev = HerPrefs.prefs().getInt("streak_days_" + key, 0);
+                        computed = prev > 0 ? prev : (hasToday && hasYesterday ? 2 : 1);
+                    }
+                } catch (Throwable ignored) {
+                }
+                CACHE.put(key, computed);
+            });
+        }
+        return 0;
     }
 
     public static void bumpActivityToday(int account, long dialogId) {
@@ -86,7 +101,7 @@ public final class HerStreaks {
 
     public static String badgeText(int account, long dialogId) {
         int days = streakDays(account, dialogId);
-        return days >= 2 ? " 🔥" + days : "";
+        return days >= 2 ? (" · " + days + "д") : "";
     }
 
     public static void showStreakDialog(Context context, int account, long dialogId, String peerName) {
@@ -113,7 +128,7 @@ public final class HerStreaks {
         kitty.setOnClickListener(v -> HerKittyVault.playSoftPurr());
 
         TextView title = new TextView(context);
-        title.setText(days > 0 ? "Серия с " + peerName + ": " + days + " дн. 🔥" : "Начните серию с " + peerName);
+        title.setText(days > 0 ? "Серия с " + peerName + ": " + days + " дн." : "Начните серию с " + peerName);
         title.setTextColor(pal.ink);
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         title.setTypeface(AndroidUtilities.bold());

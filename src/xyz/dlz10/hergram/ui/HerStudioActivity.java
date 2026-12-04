@@ -7,8 +7,8 @@ package xyz.dlz10.hergram.ui;
 import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -17,222 +17,197 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.UItem;
-import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.Components.UniversalFragment;
-
-import java.util.ArrayList;
 
 import xyz.dlz10.hergram.HerBrand;
 import xyz.dlz10.hergram.HerCloudBadges;
 import xyz.dlz10.hergram.HerDesign;
 import xyz.dlz10.hergram.HerKittyVault;
+import xyz.dlz10.hergram.HerPrefs;
+import xyz.dlz10.hergram.HerTheme;
 import xyz.dlz10.hergram.HerUpdater;
 
 /**
- * Root HerGram Studio settings hub.
+ * Root HerGram Studio settings hub in authentic Material You 3 Expressive design.
  */
-public class HerStudioActivity extends UniversalFragment {
+public class HerStudioActivity extends HerM3Views.BaseM3Fragment {
 
-    private static final int ID_APPEARANCE = 1;
-    private static final int ID_CHATS = 2;
-    private static final int ID_PROFILE_CLOUD = 3;
-    private static final int ID_BADGES = 4;
-    private static final int ID_REDEEM_BADGE = 5;
-    private static final int ID_SUPPORTER = 6;
-    private static final int ID_PRIVACY = 7;
-    private static final int ID_KITTIES = 8;
-    private static final int ID_UPDATES = 9;
-    private static final int ID_CHANNEL = 10;
-    private static final int ID_DEV = 11;
-
-    private View headerCard;
-    private View channelCard;
+    private int lastThemeSig = Integer.MIN_VALUE;
 
     @Override
-    protected CharSequence getTitle() {
-        return HerBrand.APP_NAME;
+    protected String getM3Title() {
+        return HerBrand.APP_NAME + " Studio";
     }
 
     @Override
-    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        Context ctx = getContext();
-        if (ctx != null) {
-            if (headerCard == null) headerCard = buildStudioHeader(ctx);
-            items.add(UItem.asCustom(headerCard));
-        }
-
-        items.add(UItem.asHeader("Модули HerGram"));
-        items.add(UItem.asButton(ID_APPEARANCE, R.drawable.hergram_ic_palette, "Оформление и иконки", "Liquid Glass · 10 тем · Живое превью"));
-        items.add(UItem.asButton(ID_CHATS, R.drawable.hergram_ic_chat_bubble, "Чаты и AyuGram 2.1", "Архив удалённых · Серые пузыри · Diff"));
-        items.add(UItem.asButton(ID_PROFILE_CLOUD, R.drawable.hergram_ic_account_circle, "Облачный профиль", "Баннер и градиент в Firebase"));
-        int badgesCount = HerCloudBadges.all().size();
-        items.add(UItem.asButton(ID_BADGES, R.drawable.hergram_ic_badge, "Облачные значки",
-                HerCloudBadges.CATALOG_LIST.size() + " стилей · " + (badgesCount == 0 ? "пусто" : badgesCount + " активных")));
-        items.add(UItem.asButton(ID_REDEEM_BADGE, R.drawable.hergram_ic_redeem, "Активировать код значка", "Ввести код ABCD_123FHG456"));
-        items.add(UItem.asButton(ID_SUPPORTER, R.drawable.hergram_ic_volunteer_activism, "Значок Саппортера (Донат)", "Поддержать проект и автора"));
-        items.add(UItem.asButton(ID_PRIVACY, R.drawable.hergram_ic_shield_person, "Приватность и стриминг", "Невидимка · Нечиталка · FLAG_SECURE"));
-        items.add(UItem.asButton(ID_KITTIES, R.drawable.hergram_ic_pets, "Котики HerMax", "Пасхалка с талисманами"));
-        items.add(UItem.asShadow(null));
-
-        if (ctx != null) {
-            if (channelCard == null) channelCard = buildChannelCard(ctx);
-            items.add(UItem.asCustom(channelCard));
-            items.add(UItem.asShadow(null));
-        }
-
-        items.add(UItem.asHeader("О клиенте"));
-        items.add(UItem.asButton(ID_UPDATES, R.drawable.hergram_ic_info, "Версия и обновления", HerBrand.APP_VERSION));
-        items.add(UItem.asButton(ID_CHANNEL, R.drawable.hergram_ic_campaign, "Официальный канал", HerBrand.CHANNEL_HANDLE));
-        items.add(UItem.asButton(ID_DEV, R.drawable.hergram_ic_person, "Разработчик", HerBrand.AUTHOR_HANDLE));
-        items.add(UItem.asShadow("HerGram " + HerBrand.APP_VERSION + " · @dlz10.xyz · Канал " + HerBrand.CHANNEL_HANDLE));
+    protected String getM3Subtitle() {
+        return "Material You 3 · v" + HerBrand.APP_VERSION;
     }
 
     @Override
-    protected void onClick(UItem item, View view, int position, float x, float y) {
-        switch (item.id) {
-            case ID_APPEARANCE:
-                presentFragment(new HerAppearanceActivity());
-                break;
-            case ID_CHATS:
-                presentFragment(new HerChatToolsActivity());
-                break;
-            case ID_PROFILE_CLOUD:
-                presentFragment(new HerProfileCloudActivity());
-                break;
-            case ID_BADGES:
-                presentFragment(new HerBadgesActivity());
-                break;
-            case ID_REDEEM_BADGE:
-                HerCloudBadges.openRedeemDialog(getContext(), currentAccount, null, () -> {
-                    if (listView != null && listView.adapter != null) {
-                        listView.adapter.update(true);
-                    }
-                });
-                break;
-            case ID_SUPPORTER:
-                HerCloudBadges.showSupporterDialog(getContext(), currentAccount, () -> {
-                    if (listView != null && listView.adapter != null) {
-                        listView.adapter.update(true);
-                    }
-                });
-                break;
-            case ID_PRIVACY:
-                presentFragment(new HerPrivacyActivity());
-                break;
-            case ID_KITTIES:
-                HerKittyVault.openShowcase(getParentActivity(), 0);
-                break;
-            case ID_UPDATES:
-                HerUpdater.checkNow(info -> {
+    public void onResume() {
+        super.onResume();
+        int sig = computeThemeSig();
+        if (lastThemeSig != Integer.MIN_VALUE && lastThemeSig != sig) {
+            rebuildScreen();
+        }
+    }
+
+    private int computeThemeSig() {
+        return HerPrefs.themeSeed() * 31
+                ^ (HerPrefs.themeSurfaceMode() << 3)
+                ^ (HerPrefs.themeContrast() << 6)
+                ^ (HerPrefs.violetTheme() ? 1 : 0)
+                ^ (HerCloudBadges.all().size() << 9);
+    }
+
+    @Override
+    protected void buildM3Content(Context ctx, LinearLayout root) {
+        lastThemeSig = computeThemeSig();
+
+        // Expressive Hero Card
+        root.addView(buildHeroCard(ctx), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 6));
+
+        // Core Modules
+        root.addView(HerM3Views.sectionLabel(ctx, "Персонализация и чаты"));
+        LinearLayout mainCard = HerM3Views.card(ctx);
+        mainCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_palette,
+                "Редактор темы и панели",
+                "Material You 3 · Все цвета · 12 аватарок · iOS 26 Glass",
+                String.format("#%06X", (HerTheme.activeSeed() & 0xFFFFFF)),
+                () -> presentFragment(new HerAppearanceActivity())));
+        mainCard.addView(HerM3Views.divider(ctx));
+        mainCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_chat_bubble,
+                "Чаты и AyuGram 2.1",
+                "Антиудаление · История правок · Истории · Секунды",
+                null,
+                () -> presentFragment(new HerChatToolsActivity())));
+        mainCard.addView(HerM3Views.divider(ctx));
+        mainCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_shield_person,
+                "Приватность и стриминг",
+                "Невидимка · Нечиталка · Скрытие номера · FLAG_SECURE",
+                null,
+                () -> presentFragment(new HerPrivacyActivity())));
+        root.addView(mainCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Cloud & Identity
+        root.addView(HerM3Views.sectionLabel(ctx, "Профиль и облако"));
+        LinearLayout cloudCard = HerM3Views.card(ctx);
+        cloudCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_account_circle,
+                "Облачный профиль",
+                "Баннер шапки и градиент имени в Firebase",
+                null,
+                () -> presentFragment(new HerProfileCloudActivity())));
+        cloudCard.addView(HerM3Views.divider(ctx));
+        int activeBadges = HerCloudBadges.all().size();
+        cloudCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_badge,
+                "Облачные значки",
+                HerCloudBadges.CATALOG_LIST.size() + " векторных стилей",
+                activeBadges > 0 ? String.valueOf(activeBadges) : null,
+                () -> presentFragment(new HerBadgesActivity())));
+        cloudCard.addView(HerM3Views.divider(ctx));
+        cloudCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_redeem,
+                "Активировать код значка",
+                "Ввести код доступа для профиля, группы или канала",
+                null,
+                () -> HerCloudBadges.openRedeemDialog(getContext(), currentAccount, null, this::rebuildScreen)));
+        cloudCard.addView(HerM3Views.divider(ctx));
+        cloudCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_volunteer_activism,
+                "Значок Саппортера",
+                "Поддержать проект и получить особый значок",
+                null,
+                () -> HerCloudBadges.showSupporterDialog(getContext(), currentAccount, this::rebuildScreen)));
+        cloudCard.addView(HerM3Views.divider(ctx));
+        cloudCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_pets,
+                "Котики HerMax",
+                "Коллекция талисманов клиента",
+                null,
+                () -> HerKittyVault.openShowcase(getParentActivity(), 0)));
+        root.addView(cloudCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // About & Updates
+        root.addView(HerM3Views.sectionLabel(ctx, "О клиенте"));
+        LinearLayout aboutCard = HerM3Views.card(ctx);
+        aboutCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_info,
+                "Проверить обновления",
+                "Сверка актуальной версии через Firebase",
+                "v" + HerBrand.APP_VERSION,
+                () -> HerUpdater.checkNow(info -> {
                     if (info == null) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Не удалось проверить обновления в Firebase").show();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Не удалось проверить обновления").show();
                     } else if (info.newer || !info.changelog.isEmpty()) {
                         HerUpdater.showUpdateDialog(getContext(), info);
                     } else {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "У вас актуальный HerGram " + HerBrand.APP_VERSION).show();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Установлен актуальный HerGram " + HerBrand.APP_VERSION).show();
                     }
-                });
-                break;
-            case ID_CHANNEL:
-                Browser.openUrl(getContext(), HerBrand.CHANNEL_URL);
-                break;
-            case ID_DEV:
-                Browser.openUrl(getContext(), HerBrand.AUTHOR_URL);
-                break;
-        }
+                })));
+        aboutCard.addView(HerM3Views.divider(ctx));
+        aboutCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_campaign,
+                "Официальный канал",
+                "Релизы, коды на значки и новости",
+                HerBrand.CHANNEL_HANDLE,
+                () -> Browser.openUrl(getContext(), HerBrand.CHANNEL_URL)));
+        aboutCard.addView(HerM3Views.divider(ctx));
+        aboutCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_person,
+                "Разработчик",
+                "Автор и поддержка проекта",
+                HerBrand.AUTHOR_HANDLE,
+                () -> Browser.openUrl(getContext(), HerBrand.AUTHOR_URL)));
+        root.addView(aboutCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        root.addView(HerM3Views.footerHint(ctx, "HerGram " + HerBrand.APP_VERSION + " · " + HerBrand.AUTHOR_HANDLE + " · " + HerBrand.CHANNEL_HANDLE));
     }
 
-    @Override
-    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
-        return false;
-    }
-
-    private View buildStudioHeader(Context ctx) {
+    private View buildHeroCard(Context ctx) {
         HerDesign.Palette pal = HerDesign.palette();
-        FrameLayout outer = new FrameLayout(ctx);
-        outer.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
-
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(HerDesign.squircle(pal.surfaceAlt, 24));
-        card.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+        card.setBackground(HerDesign.squircle(pal.container, 28));
+        card.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(18), AndroidUtilities.dp(18), AndroidUtilities.dp(18));
 
         HerDesign.EmblemView emblem = new HerDesign.EmblemView(ctx, pal.accent, pal.onAccent, HerDesign.GLYPH_H);
-        emblem.setOnClickListener(v -> emblem.spin(360f));
+        emblem.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            emblem.spin(360f);
+        });
         emblem.setOnLongClickListener(v -> {
             HerKittyVault.openShowcase(getParentActivity(), 0);
             return true;
         });
-        card.addView(emblem, LayoutHelper.createLinear(56, 56, 0, 0, 14, 0));
-        emblem.spin(180f);
+        card.addView(emblem, LayoutHelper.createLinear(58, 58, 0, 0, 16, 0));
 
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(ctx);
-        title.setText(HerBrand.APP_NAME + " Studio");
-        title.setTextColor(pal.ink);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        title.setText(HerBrand.APP_NAME + " " + HerBrand.APP_VERSION);
+        title.setTextColor(pal.onContainer);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20f);
         title.setTypeface(AndroidUtilities.bold());
         col.addView(title);
 
+        String[] modes = {"Авто", "Белая", "Тёмная", "AMOLED"};
+        int m = Math.max(0, Math.min(3, HerPrefs.themeSurfaceMode()));
         TextView sub = new TextView(ctx);
-        sub.setText("HerMax Violet • Версия " + HerBrand.APP_VERSION + " • " + HerBrand.AUTHOR_HANDLE);
-        sub.setTextColor(pal.inkMuted);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        sub.setText("Material You 3 · " + modes[m] + " · " + HerBrand.AUTHOR_HANDLE);
+        sub.setTextColor(pal.onContainer);
+        sub.setAlpha(0.78f);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
         col.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 10));
 
         TextView pill = new TextView(ctx);
-        pill.setText("Присоединиться к " + HerBrand.CHANNEL_HANDLE);
+        pill.setText("Открыть " + HerBrand.CHANNEL_HANDLE);
         pill.setTextColor(pal.onAccent);
-        pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         pill.setTypeface(AndroidUtilities.bold());
-        pill.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(6), AndroidUtilities.dp(12), AndroidUtilities.dp(6));
+        pill.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(7), AndroidUtilities.dp(14), AndroidUtilities.dp(7));
         pill.setBackground(HerDesign.pill(pal.accent));
-        pill.setOnClickListener(v -> Browser.openUrl(ctx, HerBrand.CHANNEL_URL));
+        pill.setOnClickListener(v -> {
+            HerM3Views.animateBounce(v);
+            Browser.openUrl(ctx, HerBrand.CHANNEL_URL);
+        });
         col.addView(pill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         card.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
-        outer.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        return outer;
-    }
-
-    private View buildChannelCard(Context ctx) {
-        HerDesign.Palette pal = HerDesign.palette();
-        FrameLayout outer = new FrameLayout(ctx);
-        outer.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(4), AndroidUtilities.dp(16), AndroidUtilities.dp(4));
-
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(HerDesign.squircle(pal.surfaceAlt, 22));
-        card.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
-
-        TextView title = new TextView(ctx);
-        title.setText("Канал " + HerBrand.CHANNEL_HANDLE);
-        title.setTextColor(pal.ink);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        title.setTypeface(AndroidUtilities.bold());
-        card.addView(title);
-
-        TextView body = new TextView(ctx);
-        body.setText("Новые сборки, коды на значки и новости от " + HerBrand.AUTHOR_HANDLE + ": " + HerBrand.CHANNEL_URL);
-        body.setTextColor(pal.inkMuted);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        card.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 12));
-
-        TextView btn = new TextView(ctx);
-        btn.setText("Вступить в канал");
-        btn.setTextColor(pal.onAccent);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        btn.setTypeface(AndroidUtilities.bold());
-        btn.setGravity(Gravity.CENTER);
-        btn.setBackground(HerDesign.pill(pal.accent));
-        btn.setOnClickListener(v -> Browser.openUrl(ctx, HerBrand.CHANNEL_URL));
-        card.addView(btn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42));
-
-        outer.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        return outer;
+        return card;
     }
 }

@@ -4,94 +4,87 @@
  */
 package xyz.dlz10.hergram.ui;
 
-import android.view.View;
+import android.content.Context;
+import android.widget.LinearLayout;
 
-import org.telegram.ui.Components.UItem;
-import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.Components.UniversalFragment;
-
-import java.util.ArrayList;
+import org.telegram.messenger.R;
+import org.telegram.ui.Components.LayoutHelper;
 
 import xyz.dlz10.hergram.HerPrefs;
 import xyz.dlz10.hergram.HerPrivacy;
 
 /**
- * Streamer & Screen Privacy settings for HerGram.
+ * Streamer & Screen Privacy settings in Material You 3 Expressive design.
  */
-public class HerPrivacyActivity extends UniversalFragment {
-
-    private static final int ID_HIDE_PHONE = 1;
-    private static final int ID_HIDE_USER = 2;
-    private static final int ID_SCREENSHOTS = 3;
-    private static final int ID_STEALTH_READ = 4;
-    private static final int ID_HIDE_TYPING = 5;
-    private static final int ID_HIDE_VOICE_ACK = 6;
-    private static final int ID_CONFIRM_STICKERS = 7;
+public class HerPrivacyActivity extends HerM3Views.BaseM3Fragment {
 
     @Override
-    protected CharSequence getTitle() {
-        return "Приватность и стриминг";
+    protected String getM3Title() {
+        return "Приватность";
     }
 
     @Override
-    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Режим невидимки (Нечиталка)"));
-        items.add(UItem.asButtonCheck(ID_STEALTH_READ, "Не читать сообщения (Невидимка)", "Собеседник не увидит две галочки при открытии чата")
-                .setChecked(HerPrefs.stealthRead()));
-        items.add(UItem.asButtonCheck(ID_HIDE_TYPING, "Скрывать статус «печатает…»", "Не отправляет индикатор набора текста и записи голосовых")
-                .setChecked(HerPrefs.hideTyping()));
-        items.add(UItem.asButtonCheck(ID_HIDE_VOICE_ACK, "Скрывать прослушивание ГС и кружков", "Метка прослушивания не уходит на сервер")
-                .setChecked(HerPrefs.hideVoiceListenAck()));
-        items.add(UItem.asButtonCheck(ID_CONFIRM_STICKERS, "Подтверждать отправку стикеров", "Запрашивает подтверждение перед отправкой")
-                .setChecked(HerPrefs.confirmStickers()));
-        items.add(UItem.asShadow("Быстрый переключатель «Невидимка» также доступен в меню списка чатов (три точки)."));
-
-        items.add(UItem.asHeader("Режим стримера"));
-        items.add(UItem.asButtonCheck(ID_HIDE_PHONE, "Скрывать номер телефона", "Маскирует ваш номер в настройках и меню")
-                .setChecked(HerPrefs.streamerHidePhone()));
-        items.add(UItem.asButtonCheck(ID_HIDE_USER, "Скрывать @username", "Заменяет ваш логин на звёздочки в профиле")
-                .setChecked(HerPrefs.streamerHideUsername()));
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader("Защита экрана"));
-        items.add(UItem.asButtonCheck(ID_SCREENSHOTS, "Запретить скриншоты", "Включает системный FLAG_SECURE для окна приложения")
-                .setChecked(HerPrefs.blockScreenshots()));
-        items.add(UItem.asShadow("При включении запрета скриншотов система также скрывает превью чатов в списке недавних приложений."));
+    protected String getM3Subtitle() {
+        return "Невидимка · Стриминг · Защита экрана";
     }
 
     @Override
-    protected void onClick(UItem item, View view, int position, float x, float y) {
-        switch (item.id) {
-            case ID_STEALTH_READ:
-                HerPrefs.setStealthRead(!HerPrefs.stealthRead());
-                break;
-            case ID_HIDE_TYPING:
-                HerPrefs.setHideTyping(!HerPrefs.hideTyping());
-                break;
-            case ID_HIDE_VOICE_ACK:
-                HerPrefs.setHideVoiceListenAck(!HerPrefs.hideVoiceListenAck());
-                break;
-            case ID_CONFIRM_STICKERS:
-                HerPrefs.setConfirmStickers(!HerPrefs.confirmStickers());
-                break;
-            case ID_HIDE_PHONE:
-                HerPrefs.setStreamerHidePhone(!HerPrefs.streamerHidePhone());
-                break;
-            case ID_HIDE_USER:
-                HerPrefs.setStreamerHideUsername(!HerPrefs.streamerHideUsername());
-                break;
-            case ID_SCREENSHOTS:
-                HerPrefs.setBlockScreenshots(!HerPrefs.blockScreenshots());
-                HerPrivacy.syncWindowSecurity(getParentActivity());
-                break;
-            default:
-                return;
-        }
-        listView.adapter.update(true);
-    }
+    protected void buildM3Content(Context ctx, LinearLayout root) {
+        // 1. Stealth
+        root.addView(HerM3Views.sectionLabel(ctx, "Режим невидимки (Нечиталка)"));
+        LinearLayout stealthCard = HerM3Views.card(ctx);
+        stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility_off,
+                "Не читать сообщения",
+                "Собеседник не увидит две галочки при открытии чата",
+                HerPrefs.stealthRead(),
+                HerPrefs::setStealthRead));
+        stealthCard.addView(HerM3Views.divider(ctx));
+        stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_keyboard,
+                "Скрывать статус «печатает…»",
+                "Блокирует отправку индикатора набора текста и записи",
+                HerPrefs.hideTyping(),
+                HerPrefs::setHideTyping));
+        stealthCard.addView(HerM3Views.divider(ctx));
+        stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility,
+                "Скрывать прослушивание ГС и кружков",
+                "Метка прослушивания не отправляется на сервер",
+                HerPrefs.hideVoiceListenAck(),
+                HerPrefs::setHideVoiceListenAck));
+        stealthCard.addView(HerM3Views.divider(ctx));
+        stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_chat_bubble,
+                "Подтверждать отправку стикеров",
+                "Запрашивает подтверждение перед случайной отправкой",
+                HerPrefs.confirmStickers(),
+                HerPrefs::setConfirmStickers));
+        root.addView(stealthCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        root.addView(HerM3Views.footerHint(ctx, "Быстрый переключатель «Невидимка» также доступен в меню списка чатов."));
 
-    @Override
-    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
-        return false;
+        // 2. Streamer
+        root.addView(HerM3Views.sectionLabel(ctx, "Режим стримера"));
+        LinearLayout streamerCard = HerM3Views.card(ctx);
+        streamerCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_shield_person,
+                "Скрывать номер телефона",
+                "Маскирует ваш номер в настройках и меню",
+                HerPrefs.streamerHidePhone(),
+                HerPrefs::setStreamerHidePhone));
+        streamerCard.addView(HerM3Views.divider(ctx));
+        streamerCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_person,
+                "Скрывать @username",
+                "Заменяет ваш логин на звёздочки в профиле",
+                HerPrefs.streamerHideUsername(),
+                HerPrefs::setStreamerHideUsername));
+        root.addView(streamerCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // 3. Screen Security
+        root.addView(HerM3Views.sectionLabel(ctx, "Защита экрана"));
+        LinearLayout secCard = HerM3Views.card(ctx);
+        secCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_blur_on,
+                "Запретить скриншоты",
+                "Включает системный FLAG_SECURE и скрывает превью в недавних",
+                HerPrefs.blockScreenshots(), on -> {
+                    HerPrefs.setBlockScreenshots(on);
+                    HerPrivacy.syncWindowSecurity(getParentActivity());
+                }));
+        root.addView(secCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 }

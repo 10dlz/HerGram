@@ -4,183 +4,193 @@
  */
 package xyz.dlz10.hergram.ui;
 
-import android.app.AlertDialog;
-import android.view.View;
+import android.content.Context;
+import android.util.TypedValue;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.UItem;
-import org.telegram.ui.Components.UniversalAdapter;
-import org.telegram.ui.Components.UniversalFragment;
-
-import java.util.ArrayList;
+import org.telegram.ui.Components.LayoutHelper;
 
 import xyz.dlz10.hergram.HerAntiDelete;
+import xyz.dlz10.hergram.HerDesign;
 import xyz.dlz10.hergram.HerPrefs;
 
 /**
- * Chat Toolkit & AyuGram 2.0 Settings: Anti-Delete with gray styling, smooth edits & diff history,
- * call confirmation, peer ID row, CleanLink, Streaks, Music Tab & Input customization.
+ * Chat Toolkit & AyuGram 2.1 settings in clean Material You 3 Expressive design.
  */
-public class HerChatToolsActivity extends UniversalFragment {
+public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
 
-    private static final int ID_ANTI_DELETE = 1;
-    private static final int ID_ANTI_DELETE_GRAY = 2;
-    private static final int ID_EDIT_HISTORY = 3;
-    private static final int ID_SMOOTH_EDITS = 4;
-    private static final int ID_SHOW_EDIT_COUNT = 5;
-    private static final int ID_CLEAR_DELETED = 6;
-    private static final int ID_CLEAN_LINKS = 7;
-    private static final int ID_CONFIRM_CALLS = 8;
-    private static final int ID_SHOW_PEER_ID = 9;
-    private static final int ID_STREAKS = 10;
-    private static final int ID_MUSIC_TAB = 11;
-    private static final int ID_HIDE_ALL_CHATS = 12;
-    private static final int ID_INPUT_LINES = 13;
-    private static final int ID_INPUT_SP = 14;
-
-    private static final int ID_VIEW_DELETED_ARCHIVE = 15;
+    private static final int[] LINE_CHOICES = {4, 6, 10, 16, 0};
+    private static final String[] LINE_LABELS = {"4", "6", "10", "16", "Авто"};
 
     @Override
-    protected CharSequence getTitle() {
+    protected String getM3Title() {
         return "Чаты и AyuGram";
     }
 
     @Override
-    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("AyuGram 2.1 — Удалённые и правки"));
-        items.add(UItem.asButtonCheck(ID_ANTI_DELETE, "Антиудаление сообщений", "Сохранять удалённые сообщения в чатах (" + HerAntiDelete.count() + " шт.)")
-                .setChecked(HerPrefs.antiDelete()));
-        items.add(UItem.asButtonCheck(ID_ANTI_DELETE_GRAY, "Серый стиль для удалённых", "Делает удалённые сообщения приглушённо-серыми с пометкой «удалено»")
-                .setChecked(HerPrefs.antiDeleteGrayStyle()));
-        items.add(UItem.asButtonCheck(ID_EDIT_HISTORY, "История правок + Diff", "Записывает предыдущие версии и подсвечивает изменённые слова")
-                .setChecked(HerPrefs.editHistory()));
-        items.add(UItem.asButtonCheck(ID_SMOOTH_EDITS, "Плавная анимация изменений", "Удлиняет морфинг и кроссфейд пузыря при редактировании (420 мс)")
-                .setChecked(HerPrefs.smoothEdits()));
-        items.add(UItem.asButtonCheck(ID_SHOW_EDIT_COUNT, "Счётчик правок в подписи", "Показывает (2) в строке времени, если есть история")
-                .setChecked(HerPrefs.showEditCount()));
+    protected String getM3Subtitle() {
+        return "Антиудаление · История правок · Комфорт";
+    }
+
+    @Override
+    protected void buildM3Content(Context ctx, LinearLayout root) {
+        // 1. AyuGram 2.1
+        root.addView(HerM3Views.sectionLabel(ctx, "AyuGram 2.1 — Удалённые и правки"));
+        LinearLayout ayuCard = HerM3Views.card(ctx);
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility,
+                "Антиудаление сообщений",
+                "Сохранять удалённые сообщения (" + HerAntiDelete.count() + " шт.)",
+                HerPrefs.antiDelete(),
+                HerPrefs::setAntiDelete));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_format_paint,
+                "Серый стиль для удалённых",
+                "Приглушённый цвет с пометкой «удалено»",
+                HerPrefs.antiDeleteGrayStyle(), on -> {
+                    HerPrefs.setAntiDeleteGrayStyle(on);
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
+                }));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_history,
+                "История правок + Diff",
+                "Сохраняет прошлые версии и подсвечивает изменения",
+                HerPrefs.editHistory(),
+                HerPrefs::setEditHistory));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_tune,
+                "Плавная анимация изменений",
+                "Мягкий морфинг пузыря при редактировании (420 мс)",
+                HerPrefs.smoothEdits(),
+                HerPrefs::setSmoothEdits));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_info,
+                "Счётчик правок в подписи",
+                "Показывает (2) в строке времени, если есть история",
+                HerPrefs.showEditCount(),
+                HerPrefs::setShowEditCount));
+
         int archiveCount = HerAntiDelete.logCount();
-        items.add(UItem.asButton(ID_VIEW_DELETED_ARCHIVE, R.drawable.hergram_ic_visibility,
-                "Архив удалённых (" + archiveCount + ")",
-                archiveCount == 0 ? "Пусто · тексты появятся после удаления" : "Нажмите, чтобы просмотреть и скопировать"));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_chat_bubble,
+                "Архив удалённых",
+                archiveCount == 0 ? "Пусто · тексты появятся после удаления" : "Открыть список и скопировать сообщения",
+                String.valueOf(archiveCount),
+                () -> HerAntiDelete.showArchiveDialog(getContext())));
+
         if (HerAntiDelete.count() > 0 || archiveCount > 0) {
-            items.add(UItem.asButton(ID_CLEAR_DELETED, R.drawable.hergram_ic_delete, "Очистить архив удалённых", HerAntiDelete.count() + " записей"));
-        }
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader("Удобство и защита"));
-        items.add(UItem.asButtonCheck(ID_CONFIRM_CALLS, "Подтверждение звонка", "Спрашивать перед началом аудио- или видеозвонка")
-                .setChecked(HerPrefs.confirmCalls()));
-        items.add(UItem.asButtonCheck(ID_SHOW_PEER_ID, "Показывать ID в профиле", "Удобно для просмотра и копирования ID людей, групп и каналов")
-                .setChecked(HerPrefs.showPeerIdInProfile()));
-        items.add(UItem.asButtonCheck(ID_CLEAN_LINKS, "Очистка ссылок (CleanLink)", "Удалять utm_*, fbclid, igsh и si= при открытии")
-                .setChecked(HerPrefs.cleanShareLinks()));
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader("Интерфейс чатов и серии"));
-        items.add(UItem.asButtonCheck(ID_STREAKS, "Огоньки серий 🔥", "Показывать серию переписки и котика HerMax")
-                .setChecked(HerPrefs.streaksEnabled()));
-        items.add(UItem.asButtonCheck(ID_MUSIC_TAB, "Вкладка музыки", "Отображать вкладку аудио в списке чатов")
-                .setChecked(HerPrefs.musicTab()));
-        items.add(UItem.asButtonCheck(ID_HIDE_ALL_CHATS, "Скрыть вкладку «Все чаты»", "Пока доступны пользовательские папки")
-                .setChecked(HerPrefs.hideAllChatsTab()));
-        String linesVal = HerPrefs.inputMaxLinesRaw() <= 0 ? "Без лимита" : String.valueOf(HerPrefs.inputMaxLinesRaw());
-        items.add(UItem.asButton(ID_INPUT_LINES, R.drawable.hergram_ic_keyboard, "Высота поля ввода (строк)", linesVal));
-        items.add(UItem.asButton(ID_INPUT_SP, R.drawable.hergram_ic_font_download, "Размер текста поля ввода", (int) HerPrefs.inputTextSize() + " sp"));
-        items.add(UItem.asShadow("Нажмите на высоту (4 / 6 / 10 / 16 / Без лимита) или размер шрифта ввода (15 / 17 / 18 / 20 sp)."));
-    }
-
-    @Override
-    protected void onClick(UItem item, View view, int position, float x, float y) {
-        switch (item.id) {
-            case ID_ANTI_DELETE:
-                HerPrefs.setAntiDelete(!HerPrefs.antiDelete());
-                break;
-            case ID_ANTI_DELETE_GRAY:
-                HerPrefs.setAntiDeleteGrayStyle(!HerPrefs.antiDeleteGrayStyle());
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
-                break;
-            case ID_EDIT_HISTORY:
-                HerPrefs.setEditHistory(!HerPrefs.editHistory());
-                break;
-            case ID_SMOOTH_EDITS:
-                HerPrefs.setSmoothEdits(!HerPrefs.smoothEdits());
-                break;
-            case ID_SHOW_EDIT_COUNT:
-                HerPrefs.setShowEditCount(!HerPrefs.showEditCount());
-                break;
-            case ID_VIEW_DELETED_ARCHIVE:
-                HerAntiDelete.showArchiveDialog(getContext());
-                return;
-            case ID_CLEAR_DELETED:
-                if (getContext() != null) {
-                    new AlertDialog.Builder(getContext())
-                            .setTitle("Очистить архив удалённых?")
-                            .setMessage("Пометки [удалено] в кеше приложения будут сброшены.")
-                            .setPositiveButton("Очистить", (d, w) -> {
+            ayuCard.addView(HerM3Views.divider(ctx));
+            ayuCard.addView(HerM3Views.navRow(ctx, R.drawable.hergram_ic_delete,
+                    "Очистить архив удалённых",
+                    "Сбросить сохранённые пометки из кеша",
+                    HerAntiDelete.count() + " шт.",
+                    () -> HerM3Views.showConfirmDialog(ctx,
+                            "Очистить архив удалённых?",
+                            "Все пометки [удалено] и сохранённые тексты в кеше будут удалены.",
+                            "Очистить",
+                            () -> {
                                 HerAntiDelete.clearAll();
-                                listView.adapter.update(true);
+                                rebuildScreen();
                                 BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Архив удалённых очищен").show();
-                            })
-                            .setNegativeButton("Отмена", null)
-                            .show();
-                }
-                return;
-            case ID_CLEAN_LINKS:
-                HerPrefs.setCleanShareLinks(!HerPrefs.cleanShareLinks());
-                break;
-            case ID_CONFIRM_CALLS:
-                HerPrefs.setConfirmCalls(!HerPrefs.confirmCalls());
-                break;
-            case ID_SHOW_PEER_ID:
-                HerPrefs.setShowPeerIdInProfile(!HerPrefs.showPeerIdInProfile());
-                break;
-            case ID_STREAKS:
-                HerPrefs.setStreaksEnabled(!HerPrefs.streaksEnabled());
-                break;
-            case ID_MUSIC_TAB:
-                HerPrefs.setMusicTab(!HerPrefs.musicTab());
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
-                break;
-            case ID_HIDE_ALL_CHATS:
-                HerPrefs.setHideAllChatsTab(!HerPrefs.hideAllChatsTab());
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
-                break;
-            case ID_INPUT_LINES: {
-                int[] choices = {4, 6, 10, 16, 0};
-                int cur = HerPrefs.inputMaxLinesRaw();
-                int next = choices[0];
-                for (int i = 0; i < choices.length; i++) {
-                    if (choices[i] == cur) {
-                        next = choices[(i + 1) % choices.length];
-                        break;
-                    }
-                }
-                HerPrefs.setInputMaxLines(next);
-                break;
-            }
-            case ID_INPUT_SP: {
-                float[] sizes = {15f, 17f, 18f, 20f};
-                float cur = HerPrefs.inputTextSize();
-                float next = sizes[0];
-                for (int i = 0; i < sizes.length; i++) {
-                    if (Math.abs(sizes[i] - cur) < 0.5f) {
-                        next = sizes[(i + 1) % sizes.length];
-                        break;
-                    }
-                }
-                HerPrefs.setInputTextSize(next);
-                break;
-            }
-            default:
-                return;
+                            })));
         }
-        listView.adapter.update(true);
-    }
+        root.addView(ayuCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-    @Override
-    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
-        return false;
+        // 2. New v2.3 Tweaks & Comfort
+        root.addView(HerM3Views.sectionLabel(ctx, "Удобство и новые функции"));
+        LinearLayout comfortCard = HerM3Views.card(ctx);
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility_off,
+                "Скрыть истории сверху",
+                "Убирает полосу сторис в списке чатов",
+                HerPrefs.hideStories(), on -> {
+                    HerPrefs.setHideStories(on);
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesUpdated);
+                }));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_campaign,
+                "Отключить переход к следующему каналу",
+                "Не переключает канал при свайпе вверх в конце ленты",
+                HerPrefs.disableNextChannel(),
+                HerPrefs::setDisableNextChannel));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_history,
+                "Показывать секунды в сообщениях",
+                "Точное время отправки (например 14:25:09)",
+                HerPrefs.showSeconds(), on -> {
+                    HerPrefs.setShowSeconds(on);
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
+                }));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_shield_person,
+                "Подтверждение звонка",
+                "Спрашивать перед началом аудио- или видеозвонка",
+                HerPrefs.confirmCalls(),
+                HerPrefs::setConfirmCalls));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_person,
+                "Показывать ID в профиле",
+                "Быстрое копирование ID людей, групп и каналов",
+                HerPrefs.showPeerIdInProfile(),
+                HerPrefs::setShowPeerIdInProfile));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_link,
+                "Очистка ссылок (CleanLink)",
+                "Удаляет utm_*, fbclid, igsh и si= при открытии",
+                HerPrefs.cleanShareLinks(),
+                HerPrefs::setCleanShareLinks));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_star,
+                "Серии переписки (Streaks)",
+                "Считает дни общения без задержки интерфейса",
+                HerPrefs.streaksEnabled(),
+                HerPrefs::setStreaksEnabled));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_tab,
+                "Скрыть вкладку «Все чаты»",
+                "Оставляет только пользовательские папки",
+                HerPrefs.hideAllChatsTab(), on -> {
+                    HerPrefs.setHideAllChatsTab(on);
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                }));
+        comfortCard.addView(HerM3Views.divider(ctx));
+        comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_info,
+                "Скрыть приветственный баннер канала",
+                "Не показывать всплывающую плашку при запуске",
+                HerPrefs.disableWelcomeBanner(),
+                HerPrefs::setDisableWelcomeBanner));
+        root.addView(comfortCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // 3. Input Bar
+        root.addView(HerM3Views.sectionLabel(ctx, "Поле ввода сообщений"));
+        LinearLayout inputCard = HerM3Views.card(ctx);
+
+        HerDesign.Palette pal = HerDesign.palette();
+        TextView linesLabel = new TextView(ctx);
+        linesLabel.setText("Максимум видимых строк");
+        linesLabel.setTextColor(pal.inkMuted);
+        linesLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        linesLabel.setTypeface(AndroidUtilities.bold());
+        inputCard.addView(linesLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 8, 4, 6));
+
+        int curRaw = HerPrefs.inputMaxLinesRaw();
+        int selIdx = 1;
+        for (int i = 0; i < LINE_CHOICES.length; i++) {
+            if (LINE_CHOICES[i] == curRaw) {
+                selIdx = i;
+                break;
+            }
+        }
+        inputCard.addView(new HerM3Views.M3SegmentedBar(ctx, LINE_LABELS, selIdx, idx ->
+                HerPrefs.setInputMaxLines(LINE_CHOICES[idx])
+        ), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        inputCard.addView(HerM3Views.divider(ctx));
+        inputCard.addView(new HerM3Views.M3SliderRow(ctx, "Размер шрифта ввода", 14, 22, Math.round(HerPrefs.inputTextSize()), " sp",
+                HerPrefs::setInputTextSize));
+        root.addView(inputCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 }
