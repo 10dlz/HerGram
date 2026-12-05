@@ -845,7 +845,7 @@ index cf71c16a..e5b8df06 100644
                  subtitleTextView.setText(newSubtitle);
                  if (overrideSubtitleColor == null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 44295250..14d292e8 100644
+index 44295250..a703ca24 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 @@ -147,6 +147,31 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
@@ -857,7 +857,7 @@ index 44295250..14d292e8 100644
 +        if (imageView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
 +            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) imageView.getLayoutParams();
 +            int targetGravity = compact ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-+            int targetTop = compact ? 0 : -dp(6);
++            int targetTop = compact ? 0 : dp(4);
 +            if (lp.gravity != targetGravity || lp.topMargin != targetTop) {
 +                lp.gravity = targetGravity;
 +                lp.topMargin = targetTop;
@@ -867,7 +867,7 @@ index 44295250..14d292e8 100644
 +        if (backupImageView != null && backupImageView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
 +            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) backupImageView.getLayoutParams();
 +            int targetGravity = compact ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-+            int targetTop = compact ? 0 : dp(4);
++            int targetTop = compact ? 0 : dp(5);
 +            if (lp.gravity != targetGravity || lp.topMargin != targetTop) {
 +                lp.gravity = targetGravity;
 +                lp.topMargin = targetTop;
@@ -1320,7 +1320,7 @@ index 8f1a10be..d7aa58ef 100644
          final float animatedPosition = viewPager.getPositionAnimated();
          final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-index 5667c398..ce572b81 100644
+index 5667c398..f7eb0048 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 @@ -37,10 +37,14 @@ import me.vkryl.android.util.ClickHelper;
@@ -1338,7 +1338,7 @@ index 5667c398..ce572b81 100644
      }
  
      private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
-@@ -232,12 +236,95 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -232,12 +236,83 @@ public class MainTabsLayout extends AnimatedLinearLayout {
      protected void onLayout(boolean changed, int l, int t, int r, int b) {
          super.onLayout(changed, l, t, r, b);
          checkVisualWidth();
@@ -1360,23 +1360,11 @@ index 5667c398..ce572b81 100644
 +
 +    private float getTabVisualCenterX(View tab) {
 +        if (tab == null) return 0f;
-+        for (int a = 0, N = getEntriesCount(); a < N; a++) {
-+            final ListAnimator.Entry<Holder> entry = getEntry(a);
-+            if (entry != null && entry.item != null && entry.item.view == tab) {
-+                return entry.getRectF().centerX();
-+            }
-+        }
 +        return tab.getX() + tab.getWidth() * 0.5f;
 +    }
 +
 +    private float getTabVisualWidth(View tab) {
 +        if (tab == null) return 0f;
-+        for (int a = 0, N = getEntriesCount(); a < N; a++) {
-+            final ListAnimator.Entry<Holder> entry = getEntry(a);
-+            if (entry != null && entry.item != null && entry.item.view == tab) {
-+                return entry.getRectF().width();
-+            }
-+        }
 +        return tab.getWidth();
 +    }
 +
@@ -1434,7 +1422,7 @@ index 5667c398..ce572b81 100644
      }
  
      private void checkVisualWidth() {
-@@ -256,12 +343,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -256,12 +331,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
  
      public void setTabSelected(View tab, boolean animated) {
@@ -1452,7 +1440,7 @@ index 5667c398..ce572b81 100644
      }
  
      private View findSelectedTab() {
-@@ -284,10 +376,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -284,10 +364,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
      private boolean drawCustomSelector;
      private void setSkipDrawSelector(boolean skipDrawSelector) {
@@ -1466,7 +1454,7 @@ index 5667c398..ce572b81 100644
          for (int a = 0, N = getChildCount(); a < N; a++) {
              final View child = getChildAt(a);
              if (child.getVisibility() != View.VISIBLE) {
-@@ -295,7 +389,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -295,7 +377,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
              }
  
              if (child instanceof GlassTabView) {
@@ -1475,7 +1463,7 @@ index 5667c398..ce572b81 100644
              }
          }
          invalidate();
-@@ -309,7 +403,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -309,7 +391,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
      @Override
      protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -1489,7 +1477,7 @@ index 5667c398..ce572b81 100644
              final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
              final float sWidth = getInterpolatedWidthByX(x, this);
              final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-@@ -321,6 +420,26 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -321,6 +408,26 @@ public class MainTabsLayout extends AnimatedLinearLayout {
          }
  
          super.dispatchDraw(canvas);
@@ -1516,7 +1504,7 @@ index 5667c398..ce572b81 100644
      }
  
  
-@@ -396,17 +515,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -396,17 +503,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
      private void checkLongMove(float x_, float y, boolean start, boolean end) {
          final float x = clampXToChildrenCenters(x_, this);
          final View found = findNearestVisibleChildByX(x, this);
@@ -1542,7 +1530,7 @@ index 5667c398..ce572b81 100644
          }
  
          if (!end) {
-@@ -424,7 +550,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -424,7 +538,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                  if (lastLongSelectedViewWidth != vw || lastLongSelectedViewCenterX != cx) {
                      selectedTabPositionX.animateToFinalPosition(cx);
                  }
@@ -1555,7 +1543,7 @@ index 5667c398..ce572b81 100644
          }
      }
  
-@@ -482,6 +613,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -482,6 +601,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
          @Override
          public long getLongPressDuration() {
@@ -1565,7 +1553,7 @@ index 5667c398..ce572b81 100644
              return ClickHelper.Delegate.super.getLongPressDuration() * 750 / 1000;
          }
  
-@@ -550,8 +684,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -550,8 +672,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
      }
  
      private void checkLayerType() {
@@ -1578,7 +1566,7 @@ index 5667c398..ce572b81 100644
  
          if (getLayerType() != layerType) {
              setLayerType(layerType, null);
-@@ -603,8 +739,75 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -603,8 +727,75 @@ public class MainTabsLayout extends AnimatedLinearLayout {
          view.setPivotY(pivotY);
      }
  

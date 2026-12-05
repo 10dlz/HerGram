@@ -281,6 +281,7 @@ public final class HerTheme {
                 || key == Theme.key_chats_unreadCounter
                 || key == Theme.key_avatar_actionBarSelectorBlue
                 || key == Theme.key_glass_tabSelected
+                || key == Theme.key_glass_tabSelectedText
                 || key == Theme.key_telegram_color) {
             return s.primary;
         }

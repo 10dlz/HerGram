@@ -13,7 +13,7 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 - **Version**: HerGram `2.3.1` (`versionName=13.1.1`, `versionCode=72379`, `compileSdk=36`, `targetSdk=36`)
 - **ABI**: `arm64-v8a` (lightweight arm64 build)
 - **Size**: `39,775,298` bytes (`37.87 MB`)
-- **SHA-256**: `8522f7ceff5c6708ce5cf8596808d32bb0083b7a18b86ea6b07005ffc436ad11`
+- **SHA-256**: `b09923bfb624a8ace155f65382831afe8eda14267b4f68cc432438350a28c8be`
 - **Signature (`apksigner verify`)**: Valid (`v1` + `v2`, 1 signer)
 
 ## Highlights for Site / Release Post
@@ -27,5 +27,5 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 ## Release Checklist
 
 1. Ensure no credentials exist in repo (`tools/badge_admin_secret.json` and `tools/tg_secret.json` are gitignored; `APP_ID`/`APP_HASH` scrubbed from `patch/telegram_hooks.patch`).
-2. Tag `v2.3.1` on `10dlz/HerGram`, upload `build/HerGram-2.3.1-arm64.apk` (`SHA-256: 8522f7ceff5c6708ce5cf8596808d32bb0083b7a18b86ea6b07005ffc436ad11`) to GitHub Release `v2.3.1`.
+2. Tag `v2.3.1` on `10dlz/HerGram`, upload `build/HerGram-2.3.1-arm64.apk` (`SHA-256: b09923bfb624a8ace155f65382831afe8eda14267b4f68cc432438350a28c8be`) to GitHub Release `v2.3.1`.
 3. Update Firebase RTDB `/hergram/version.json`, HerStore catalog (`10dlz/HerMax` `herstore/`), deploy `herstore.pages.dev`, and trigger `.github/workflows/tg-channel-announce.yml` -> `@HerGramMod`.
