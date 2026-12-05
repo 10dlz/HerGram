@@ -8,5 +8,7 @@ Thumbs.db
 
 build/
 *.apk
+*.jks
+*.keystore
 tools/badge_admin_secret.json
 tools/*_secret.json
