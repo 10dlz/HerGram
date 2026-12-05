@@ -1192,7 +1192,7 @@ index de2413c7..48fe342c 100644
              showProxyButton(false, animated);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 8f1a10be..bcabb448 100644
+index 8f1a10be..d7aa58ef 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 @@ -273,6 +273,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
@@ -1213,7 +1213,14 @@ index 8f1a10be..bcabb448 100644
                      final BaseFragment fragment = getCurrentVisibleFragment();
                      if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
                          ((MainTabsActivity.TabFragmentDelegate) fragment).onParentScrollToTop();
-@@ -382,8 +386,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -378,12 +382,18 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
+ 
++        contentView.setClipChildren(false);
++        contentView.setClipToPadding(false);
++
+         tabsViewWrapper = new FrameLayout(context);
          tabsViewWrapper.setOnClickListener(v -> {});
          tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
          tabsViewWrapper.setClipToPadding(false);
@@ -1225,25 +1232,69 @@ index 8f1a10be..bcabb448 100644
          updateLayoutWrapper = new UpdateLayoutWrapper(context);
          contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
  
-@@ -726,6 +733,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -723,9 +733,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         return btn;
+     }
+ 
++    private boolean herPagerWasDragging;
++
++    private GlassTabView getHerTabForPosition(int position) {
++        if (tabs == null) return null;
++        for (int a = 0; a < tabs.length; a++) {
++            if (indexToPosition(a) == position && tabs[a] != null && tabs[a].getVisibility() == View.VISIBLE) {
++                return tabs[a];
++            }
++        }
++        return null;
++    }
++
      @Override
      protected void onViewPagerScrollEnd() {
++        herPagerWasDragging = false;
          if (tabsView != null) {
-+            tabsView.setHerPagerPosition(0f, false);
++            tabsView.setHerPagerTabs(null, null, 0f, false);
              selectTab(viewPager.getCurrentPosition(), true);
              setGestureSelectedOverride(0, false);
          }
-@@ -755,7 +763,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
-         if (tabsView != null) {
+@@ -756,7 +780,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              final float position = viewPager.getPositionAnimated();
              setGestureSelectedOverride(position, isDragByGesture);
--            if (isDragByGesture) {
-+            tabsView.setHerPagerPosition(position, isDragByGesture);
-+            if (isDragByGesture && !xyz.dlz10.hergram.HerGlassLens.isEnabled()) {
-                 selectTab(Math.round(position), true);
+             if (isDragByGesture) {
+-                selectTab(Math.round(position), true);
++                herPagerWasDragging = true;
++                float clamped = Math.max(0f, Math.min(TABS_COUNT - 1f, position));
++                int lo = (int) Math.floor(clamped);
++                int hi = Math.min(TABS_COUNT - 1, lo + 1);
++                tabsView.setHerPagerTabs(getHerTabForPosition(lo), getHerTabForPosition(hi), clamped - lo, true);
++                if (!xyz.dlz10.hergram.HerGlassLens.isEnabled()) {
++                    selectTab(Math.round(position), true);
++                }
++            } else if (herPagerWasDragging) {
++                herPagerWasDragging = false;
++                tabsView.setHerPagerTabs(null, null, 0f, false);
              }
          }
-@@ -1052,10 +1061,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+@@ -849,9 +883,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+     public GlassTabView[] tabs;
+ 
+     public void selectTab(int position, boolean animated) {
++        GlassTabView selected = null;
+         for (int a = 0; a < tabs.length; a++) {
+             GlassTabView tab = tabs[a];
+-            tab.setSelected(indexToPosition(a) == position, animated);
++            boolean isSel = indexToPosition(a) == position;
++            tab.setSelected(isSel, animated);
++            if (isSel && tab.getVisibility() == View.VISIBLE) {
++                selected = tab;
++            }
++        }
++        if (tabsView != null && selected != null) {
++            tabsView.onHerTabSelected(selected, animated);
+         }
+     }
+ 
+@@ -1052,10 +1094,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          }
      }
  
@@ -1269,7 +1320,7 @@ index 8f1a10be..bcabb448 100644
          final float animatedPosition = viewPager.getPositionAnimated();
          final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-index 5667c398..cfebc4f3 100644
+index 5667c398..ce572b81 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 @@ -37,10 +37,14 @@ import me.vkryl.android.util.ClickHelper;
@@ -1287,7 +1338,7 @@ index 5667c398..cfebc4f3 100644
      }
  
      private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
-@@ -232,12 +236,98 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -232,12 +236,95 @@ public class MainTabsLayout extends AnimatedLinearLayout {
      protected void onLayout(boolean changed, int l, int t, int r, int b) {
          super.onLayout(changed, l, t, r, b);
          checkVisualWidth();
@@ -1346,28 +1397,25 @@ index 5667c398..cfebc4f3 100644
 +        invalidate();
 +    }
 +
-+    public void setHerPagerPosition(float animatedPosition, boolean isDraggingPager) {
++    public void onHerTabSelected(View tab, boolean animated) {
++        final boolean glass = xyz.dlz10.hergram.HerGlassLens.isEnabled();
++        for (int a = 0, N = getChildCount(); a < N; a++) {
++            final View child = getChildAt(a);
++            if (child instanceof GlassTabView) {
++                ((GlassTabView) child).setSkipDrawSelector(glass || drawCustomSelector);
++            }
++        }
++        if (glass && tab != null && !isInLongPress && !herScrubActive) {
++            herGlassLens.animateTo(tab, getTabVisualCenterX(tab), getTabVisualWidth(tab), animated);
++        }
++    }
++
++    public void setHerPagerTabs(View leftTab, View rightTab, float frac, boolean isDraggingPager) {
 +        if (!xyz.dlz10.hergram.HerGlassLens.isEnabled()) return;
-+        if (!isDraggingPager) {
++        if (!isDraggingPager || leftTab == null || rightTab == null) {
 +            herGlassLens.setPagerProgress(0f, 0f, 0f, false);
 +            return;
 +        }
-+        // Build ordered list of currently visible tabs
-+        java.util.ArrayList<View> visible = new java.util.ArrayList<>(5);
-+        for (int a = 0, N = getChildCount(); a < N; a++) {
-+            View c = getChildAt(a);
-+            if (c != null && c.getVisibility() == View.VISIBLE && c.getWidth() > 0) {
-+                visible.add(c);
-+            }
-+        }
-+        if (visible.isEmpty()) return;
-+        java.util.Collections.sort(visible, (u, v) -> Float.compare(getTabVisualCenterX(u), getTabVisualCenterX(v)));
-+        float clamped = Math.max(0f, Math.min(visible.size() - 1f, animatedPosition));
-+        int lo = (int) Math.floor(clamped);
-+        int hi = Math.min(visible.size() - 1, lo + 1);
-+        float frac = clamped - lo;
-+        View leftTab = visible.get(lo);
-+        View rightTab = visible.get(hi);
 +        float cx = lerp(getTabVisualCenterX(leftTab), getTabVisualCenterX(rightTab), frac);
 +        float w = lerp(getTabVisualWidth(leftTab), getTabVisualWidth(rightTab), frac);
 +        float midSwipe = (float) Math.sin(frac * Math.PI);
@@ -1386,7 +1434,7 @@ index 5667c398..cfebc4f3 100644
      }
  
      private void checkVisualWidth() {
-@@ -256,12 +346,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -256,12 +343,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
  
      public void setTabSelected(View tab, boolean animated) {
@@ -1404,7 +1452,7 @@ index 5667c398..cfebc4f3 100644
      }
  
      private View findSelectedTab() {
-@@ -284,10 +379,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -284,10 +376,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
      private boolean drawCustomSelector;
      private void setSkipDrawSelector(boolean skipDrawSelector) {
@@ -1418,7 +1466,7 @@ index 5667c398..cfebc4f3 100644
          for (int a = 0, N = getChildCount(); a < N; a++) {
              final View child = getChildAt(a);
              if (child.getVisibility() != View.VISIBLE) {
-@@ -295,7 +392,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -295,7 +389,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
              }
  
              if (child instanceof GlassTabView) {
@@ -1427,44 +1475,47 @@ index 5667c398..cfebc4f3 100644
              }
          }
          invalidate();
-@@ -309,7 +406,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -309,7 +403,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
  
      @Override
      protected void dispatchDraw(@NonNull Canvas canvas) {
 -        if (drawCustomSelector) {
-+        if (xyz.dlz10.hergram.HerGlassLens.isEnabled()) {
++        final boolean lensOn = xyz.dlz10.hergram.HerGlassLens.isEnabled();
++        if (lensOn) {
 +            View sel = findSelectedTab();
 +            herGlassLens.ensureTargetSynced(sel, getTabVisualCenterX(sel), getTabVisualWidth(sel));
-+            herGlassLens.draw(canvas, this, getPaddingTop(), getPaddingBottom());
++            herGlassLens.drawBase(canvas, this, getPaddingTop(), getPaddingBottom());
 +        } else if (drawCustomSelector) {
              final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
              final float sWidth = getInterpolatedWidthByX(x, this);
              final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-@@ -323,6 +424,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
-         super.dispatchDraw(canvas);
-     }
+@@ -321,6 +420,26 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+         }
  
-+    @Override
-+    protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-+        if (xyz.dlz10.hergram.HerGlassLens.isEnabled() && child != null && child.getVisibility() == View.VISIBLE) {
-+            final float childCx = getTabVisualCenterX(child);
-+            final float optScale = herGlassLens.childOpticalScale(child, childCx);
-+            final float parallaxX = herGlassLens.childParallaxX(child, childCx);
-+            if (optScale > 1.001f || Math.abs(parallaxX) > 0.1f) {
-+                final int saveCount = canvas.save();
-+                canvas.translate(parallaxX, 0f);
-+                canvas.scale(optScale, optScale, childCx, child.getY() + child.getHeight() * 0.5f);
-+                final boolean res = super.drawChild(canvas, child, drawingTime);
-+                canvas.restoreToCount(saveCount);
-+                return res;
-+            }
+         super.dispatchDraw(canvas);
++
++        // Pass 2b + Pass 3: Real optical magnifying water droplet clipped cleanly to droplet contour
++        if (lensOn && xyz.dlz10.hergram.HerGlassLens.isGlassStyle() && herGlassLens.isReady()) {
++            int save = canvas.save();
++            canvas.clipPath(herGlassLens.getDropletPath());
++            herGlassLens.drawMagnifierBackdrop(canvas);
++            float mag = herGlassLens.getOpticalMagnification();
++            float shiftX = herGlassLens.getRefractionShiftX();
++            canvas.translate(shiftX, 0f);
++            canvas.scale(mag, mag, herGlassLens.getCenterX(), herGlassLens.getCenterY());
++            super.dispatchDraw(canvas);
++            canvas.restoreToCount(save);
++
++            herGlassLens.drawOverGlass(canvas);
 +        }
-+        return super.drawChild(canvas, child, drawingTime);
 +    }
 +
++    @Override
++    protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
++        return super.drawChild(canvas, child, drawingTime);
+     }
  
-     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
+ 
 @@ -396,17 +515,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
      private void checkLongMove(float x_, float y, boolean start, boolean end) {
          final float x = clampXToChildrenCenters(x_, this);
@@ -1514,7 +1565,20 @@ index 5667c398..cfebc4f3 100644
              return ClickHelper.Delegate.super.getLongPressDuration() * 750 / 1000;
          }
  
-@@ -603,8 +737,69 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -550,8 +684,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+     }
+ 
+     private void checkLayerType() {
+-        final int layerType = Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f ?
+-            View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE;
++        // Keep LAYER_TYPE_NONE when Liquid Glass droplet is enabled so bulging droplet is NEVER hard-clipped by FBO!
++        final int layerType = xyz.dlz10.hergram.HerGlassLens.isEnabled()
++                || (Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f)
++                ? View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE;
+ 
+         if (getLayerType() != layerType) {
+             setLayerType(layerType, null);
+@@ -603,8 +739,75 @@ public class MainTabsLayout extends AnimatedLinearLayout {
          view.setPivotY(pivotY);
      }
  
@@ -1535,11 +1599,12 @@ index 5667c398..cfebc4f3 100644
 +                herScrubActive = false;
 +                herScrubStartTab = findSelectedTab();
 +                herScrubHoverTab = herScrubStartTab;
++                herGlassLens.onTouchDown();
 +            } else if (action == MotionEvent.ACTION_MOVE) {
 +                final float dx = Math.abs(x - herDownX);
 +                final float dy = Math.abs(y - herDownY);
-+                final float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop() * 0.55f;
-+                if (!herScrubActive && dx > slop && dx >= dy * 0.85f) {
++                final float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop() * 0.45f;
++                if (!herScrubActive && dx > slop && dx >= dy * 0.8f) {
 +                    herScrubActive = true;
 +                    // Cancel child press / long-press cleanly so zero duplicate clicks fire
 +                    MotionEvent cancel = MotionEvent.obtain(ev);
@@ -1572,13 +1637,18 @@ index 5667c398..cfebc4f3 100644
 +                    animatorIsScaled.setValue(false, true);
 +                    final View target = herScrubHoverTab != null ? herScrubHoverTab : findSelectedTab();
 +                    herGlassLens.onDragEnd(target, getTabVisualCenterX(target), getTabVisualWidth(target));
-+                    if (action == MotionEvent.ACTION_UP && target != null && target != herScrubStartTab) {
-+                        target.performClick();
++                    if (action == MotionEvent.ACTION_UP && target != null) {
++                        if (target != herScrubStartTab) {
++                            target.performClick();
++                        }
++                    } else if (herScrubStartTab != null) {
++                        setTabSelectedVisualOnly(herScrubStartTab);
 +                    }
 +                    herScrubStartTab = null;
 +                    herScrubHoverTab = null;
 +                    return true;
 +                }
++                herGlassLens.onTouchUpOrCancel();
 +            }
 +        }
          clickHelper.onTouchEvent(this, ev);

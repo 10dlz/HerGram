@@ -1,4 +1,4 @@
-# HerGram v2.3 Release Notes & Publishing Manifest
+# HerGram v2.3.1 Release Notes & Publishing Manifest
 
 Copyright (c) 2026 @dlz10.xyz (dlz10 / HerGram). All Rights Reserved.  
 SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
@@ -7,13 +7,13 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 
 ## Verified Build Artifact
 
-- **File**: `build/HerGram-2.3-arm64.apk`
+- **File**: `build/HerGram-2.3.1-arm64.apk`
 - **Package ID**: `xyz.dlz10.hergram`
 - **Application Label**: `HerGram`
-- **Version**: HerGram `2.3` (`versionName=13.1.1`, `versionCode=72379`, `compileSdk=36`, `targetSdk=36`)
+- **Version**: HerGram `2.3.1` (`versionName=13.1.1`, `versionCode=72379`, `compileSdk=36`, `targetSdk=36`)
 - **ABI**: `arm64-v8a` (lightweight arm64 build)
-- **Size**: `39,706,708` bytes (`37.87 MB`)
-- **SHA-256**: `cb5f6f5b2951fb84a007dcdf227d88d51f5f665f4d64d27d7b7810973c299a45`
+- **Size**: `39,707,693` bytes (`37.87 MB`)
+- **SHA-256**: `ea3e1991d13c60bfa27753372af4319b02a367b98b13af1b23990c0fec6fb655`
 - **Signature (`apksigner verify`)**: Valid (`v1` + `v2`, 1 signer)
 
 ## Highlights for Site / Release Post
@@ -27,5 +27,5 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 ## Release Checklist
 
 1. Ensure no credentials exist in repo (`tools/badge_admin_secret.json` and `tools/tg_secret.json` are gitignored; `APP_ID`/`APP_HASH` scrubbed from `patch/telegram_hooks.patch`).
-2. Tag `v2.3` on `10dlz/HerGram`, upload `build/HerGram-2.3-arm64.apk` (`SHA-256: cb5f6f5b2951fb84a007dcdf227d88d51f5f665f4d64d27d7b7810973c299a45`) to GitHub Release `v2.3`.
+2. Tag `v2.3.1` on `10dlz/HerGram`, upload `build/HerGram-2.3.1-arm64.apk` (`SHA-256: ea3e1991d13c60bfa27753372af4319b02a367b98b13af1b23990c0fec6fb655`) to GitHub Release `v2.3.1`.
 3. Update Firebase RTDB `/hergram/version.json`, HerStore catalog (`10dlz/HerMax` `herstore/`), deploy `herstore.pages.dev`, and trigger `.github/workflows/tg-channel-announce.yml` -> `@HerGramMod`.

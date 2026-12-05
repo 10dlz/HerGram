@@ -12,11 +12,11 @@
 
 * **Официальный Telegram-канал:** [@HerGramMod](https://t.me/HerGramMod) · [@HerDlz10](https://t.me/HerDlz10)
 * **Разработчик:** `@dlz10` (`@dlz10.xyz`)
-* **Релизная сборка:** `build/HerGram-2.3-arm64.apk` (`arm64-v8a`)
+* **Релизная сборка:** `build/HerGram-2.3.1-arm64.apk` (`arm64-v8a`)
 
 ---
 
-## Возможности HerGram v2.3 (Material You 3 Expressive + iOS 26 1-в-1)
+## Возможности HerGram v2.3.1 (Material You 3 Expressive + iOS 26 1-в-1)
 
 - **Настоящий Google Material You 3 Expressive (`HerTheme`, `HerDesign`, `HerM3Views`)**:
   - Все 6 экранов HerGram Studio переписаны с нуля на чистую дизайн-систему Material You 3 без эмодзи, системных белых окон и нижней плашки (`BaseM3Fragment`, `M3Switch`, `M3SegmentedBar`, `M3SliderRow`, `M3HueBar`).

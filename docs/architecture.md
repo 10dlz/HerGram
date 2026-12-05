@@ -7,13 +7,13 @@ SPDX-License-Identifier: `LicenseRef-HerGram-AllRightsReserved-ReadOnly`
 
 ## Repository Layout
 
-- `src/xyz/dlz10/hergram/` — 24 clean-room proprietary Java classes written from scratch for HerGram v2.3.
+- `src/xyz/dlz10/hergram/` — 24 clean-room proprietary Java classes written from scratch for HerGram v2.3.1.
 - `patch/telegram_hooks.patch` — minimal scrubbed integration diff against upstream `DrKLO/Telegram` commit `3de37c8cfb039452be7398909461da6288babf15` (with private API credentials scrubbed).
 - `res/` — first-party HerMax adaptive launcher icons, scalloped monochrome emblem, and vector drawables (`hergram_*.xml`).
 - `assets/cats/` — 4 bundled WebP kitty mascot easter eggs (`kitty_h_dark.webp`, `kitty_h_lavender.webp`, `kitty_send_purple.webp`, `kitty_music_purple.webp`).
 - `assets/icons/` — vector SVG & 1024 px source renders of the HerMax scalloped `H` icon.
 - `tools/badge_admin.py` & `tools/badges_pc.bat` — PC HTTPS admin, ECDSA P-256 voucher code generator CLI (`docs/badges.md`), & direct `@HerGramMod` drop broadcaster.
-- `build/HerGram-2.3-arm64.apk` — release-signed lightweight `arm64-v8a` APK (`xyz.dlz10.hergram`).
+- `build/HerGram-2.3.1-arm64.apk` — release-signed lightweight `arm64-v8a` APK (`xyz.dlz10.hergram`).
 
 ## Core Modules (`xyz.dlz10.hergram`)
 

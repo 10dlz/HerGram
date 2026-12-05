@@ -8,6 +8,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
@@ -22,13 +24,12 @@ import androidx.dynamicanimation.animation.SpringForce;
 import org.telegram.messenger.AndroidUtilities;
 
 /**
- * 1:1 iPhone iOS 26 Liquid Glass optical capsule + Material You 3 sliding pill engine.
- *
- * - At rest: ultra-clean flush frosted pill inside the dock (zero tacky rainbow rings).
- * - In motion / tap / finger scrub / ViewPager swipe: physically expands into a convex
- *   crystal droplet with velocity squash & stretch, optical child magnification + parallax,
- *   lower caustic bounce, and physically-offset Fresnel cyan/amber edge dispersion that
- *   dissolves cleanly back to clear frosted glass upon landing.
+ * 1:1 Liquid Glass Optical Droplet engine (3-pass renderer):
+ *   Pass 1 (drawBase): dock glass bevel + lifted droplet shadow + translucent refractive core
+ *   Pass 2 (host clipped pass via getDropletPath + getMagnification): real optical magnifying lens
+ *           that magnifies & refracts only the exact pixels inside the curved droplet boundary
+ *   Pass 3 (drawOverGlass): glossy convex top specular dome, luminous lower caustic crescent,
+ *           Fresnel chromatic dispersion fringes, and razor-sharp gleaming crystal rim.
  */
 public final class HerGlassLens {
 
@@ -48,86 +49,90 @@ public final class HerGlassLens {
     private final RectF innerRect = new RectF();
     private final RectF fringeRectA = new RectF();
     private final RectF fringeRectB = new RectF();
+    private final RectF dockRect = new RectF();
+    private final Path dropletPath = new Path();
 
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint causticPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimWhitePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimCyanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimWarmPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dockRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    private LinearGradient cachedSheenShader;
-    private LinearGradient cachedCausticShader;
-    private LinearGradient cachedRimWhiteShader;
-    private LinearGradient cachedRimCyanShader;
-    private LinearGradient cachedRimWarmShader;
-    private float lastGradTop = Float.NaN;
-    private float lastGradBottom = Float.NaN;
-    private float lastGradBoost = Float.NaN;
-    private boolean lastDark;
+    private float currentCornerRadius;
+    private float currentCenterY;
+    private float currentBoost;
+    private float currentStretch;
+    private float currentSignedVel;
 
     private boolean initialized;
     private boolean dragging;
     private boolean pagerTracking;
+    private boolean touchDown;
     private float targetCenterX;
     private float targetWidth;
     private float prevCenterX;
     private float smoothVelocity;
     private View lastTargetView;
-    private final Runnable settleRunnable = this::settleLens;
 
-    private void settleLens() {
-        if (!dragging && !pagerTracking) {
-            animateBoost(0f);
-            if (springStretch != null) {
-                springStretch.animateToFinalPosition(0f);
-            }
-        }
-    }
+    private final Runnable settleRunnable = this::settleLens;
 
     public HerGlassLens(@NonNull View hostView) {
         this.hostView = hostView;
 
         shadowPaint.setStyle(Paint.Style.FILL);
         bodyPaint.setStyle(Paint.Style.FILL);
+        glowPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
         causticPaint.setStyle(Paint.Style.FILL);
 
         rimWhitePaint.setStyle(Paint.Style.STROKE);
         rimCyanPaint.setStyle(Paint.Style.STROKE);
         rimWarmPaint.setStyle(Paint.Style.STROKE);
+        dockRimPaint.setStyle(Paint.Style.STROKE);
 
         springX = new SpringAnimation(centerXHolder)
                 .setSpring(new SpringForce(0f)
-                        .setStiffness(380f)
-                        .setDampingRatio(0.74f))
+                        .setStiffness(340f)
+                        .setDampingRatio(0.68f))
                 .addUpdateListener((anim, value, velocity) -> {
                     float dx = value - prevCenterX;
                     prevCenterX = value;
-                    smoothVelocity = smoothVelocity * 0.65f + dx * 0.35f;
-                    float targetStretch = Math.max(-1f, Math.min(1f, smoothVelocity / AndroidUtilities.dpf2(18f)));
+                    smoothVelocity = smoothVelocity * 0.62f + dx * 0.38f;
+                    float targetStretch = Math.max(-1.15f, Math.min(1.15f, smoothVelocity / AndroidUtilities.dpf2(15f)));
                     stretchHolder.setValue(targetStretch);
                     hostView.invalidate();
                 });
 
         springW = new SpringAnimation(widthHolder)
                 .setSpring(new SpringForce(0f)
-                        .setStiffness(400f)
-                        .setDampingRatio(0.78f))
+                        .setStiffness(380f)
+                        .setDampingRatio(0.74f))
                 .addUpdateListener((anim, value, velocity) -> hostView.invalidate());
 
         springBoost = new SpringAnimation(boostHolder)
                 .setSpring(new SpringForce(0f)
-                        .setStiffness(310f)
-                        .setDampingRatio(0.66f))
+                        .setStiffness(290f)
+                        .setDampingRatio(0.60f))
                 .addUpdateListener((anim, value, velocity) -> hostView.invalidate());
 
         springStretch = new SpringAnimation(stretchHolder)
                 .setSpring(new SpringForce(0f)
-                        .setStiffness(280f)
-                        .setDampingRatio(0.58f))
+                        .setStiffness(250f)
+                        .setDampingRatio(0.52f))
                 .addUpdateListener((anim, value, velocity) -> hostView.invalidate());
+    }
+
+    private void settleLens() {
+        if (!dragging && !pagerTracking && !touchDown) {
+            animateBoost(0f);
+            if (springStretch != null) {
+                springStretch.animateToFinalPosition(0f);
+            }
+        }
     }
 
     public static boolean isEnabled() {
@@ -138,8 +143,55 @@ public final class HerGlassLens {
         return HerPrefs.navBarStyle() == HerPrefs.NAV_IOS26_GLASS;
     }
 
-    public boolean isAnimating() {
-        return dragging || pagerTracking || springX.isRunning() || springW.isRunning() || boostHolder.getValue() > 0.02f;
+    public boolean isReady() {
+        return initialized && widthHolder.getValue() > 4f;
+    }
+
+    public float getCenterX() {
+        return centerXHolder.getValue();
+    }
+
+    public float getCenterY() {
+        return currentCenterY;
+    }
+
+    public RectF getLensRect() {
+        return lensRect;
+    }
+
+    public Path getDropletPath() {
+        return dropletPath;
+    }
+
+    /**
+     * Optical magnification inside the crystal droplet (1.08x at rest -> 1.28x when lifted/gliding).
+     */
+    public float getOpticalMagnification() {
+        if (!isGlassStyle()) return 1f;
+        return 1.07f + 0.21f * Math.max(0f, Math.min(1.1f, currentBoost));
+    }
+
+    /**
+     * Subtle refraction parallax offset inside the droplet while sliding.
+     */
+    public float getRefractionShiftX() {
+        if (!isGlassStyle()) return 0f;
+        return -currentSignedVel * AndroidUtilities.dpf2(4.2f) * Math.max(0.2f, currentBoost);
+    }
+
+    public void onTouchDown() {
+        if (!isEnabled()) return;
+        touchDown = true;
+        AndroidUtilities.cancelRunOnUIThread(settleRunnable);
+        animateBoost(isGlassStyle() ? 0.65f : 0.35f);
+    }
+
+    public void onTouchUpOrCancel() {
+        touchDown = false;
+        if (!dragging && !pagerTracking) {
+            AndroidUtilities.cancelRunOnUIThread(settleRunnable);
+            AndroidUtilities.runOnUIThread(settleRunnable, 160L);
+        }
     }
 
     public void snapToView(View tab, float cx, float w) {
@@ -178,8 +230,8 @@ public final class HerGlassLens {
             lastTargetView = tab;
             return;
         }
-        // Prevent redundant boost resets when ViewPager / layout fires setSelected repeatedly for the same tab
-        if (initialized && tab != null && tab == lastTargetView && Math.abs(targetCenterX - cx) < 2f && Math.abs(targetWidth - w) < 2f) {
+        if (initialized && tab != null && tab == lastTargetView
+                && Math.abs(targetCenterX - cx) < 2f && Math.abs(targetWidth - w) < 2f) {
             return;
         }
         lastTargetView = tab;
@@ -190,23 +242,20 @@ public final class HerGlassLens {
             return;
         }
         float travel = Math.abs(centerXHolder.getValue() - cx);
-        if (travel > AndroidUtilities.dpf2(4f)) {
-            float peak = isGlassStyle() ? Math.min(1.0f, 0.72f + travel / AndroidUtilities.dpf2(260f)) : 0.45f;
-            pulseBoost(peak, 250L);
+        if (travel > AndroidUtilities.dpf2(3f)) {
+            float peak = isGlassStyle() ? Math.min(1.08f, 0.85f + travel / AndroidUtilities.dpf2(240f)) : 0.45f;
+            pulseBoost(peak, 320L);
         }
         springX.animateToFinalPosition(cx);
         springW.animateToFinalPosition(w);
     }
 
-    /**
-     * Smoothly tracks ViewPager swipe progress pixel-for-pixel without jumping or re-triggering boosts.
-     */
     public void setPagerProgress(float cx, float w, float midSwipeFactor, boolean active) {
         if (!active) {
             if (pagerTracking) {
                 pagerTracking = false;
                 AndroidUtilities.cancelRunOnUIThread(settleRunnable);
-                AndroidUtilities.runOnUIThread(settleRunnable, 90L);
+                AndroidUtilities.runOnUIThread(settleRunnable, 120L);
             }
             return;
         }
@@ -217,7 +266,7 @@ public final class HerGlassLens {
             snapTo(cx, w);
         }
         float dx = cx - centerXHolder.getValue();
-        smoothVelocity = smoothVelocity * 0.6f + dx * 0.4f;
+        smoothVelocity = smoothVelocity * 0.58f + dx * 0.42f;
         prevCenterX = cx;
         targetCenterX = cx;
         targetWidth = w;
@@ -225,14 +274,15 @@ public final class HerGlassLens {
         springW.cancel();
         centerXHolder.setValue(cx);
         widthHolder.setValue(w);
-        stretchHolder.setValue(Math.max(-1f, Math.min(1f, smoothVelocity / AndroidUtilities.dpf2(16f))));
-        animateBoost(isGlassStyle() ? Math.min(1.0f, 0.25f + midSwipeFactor * 0.78f) : midSwipeFactor * 0.4f);
+        stretchHolder.setValue(Math.max(-1.15f, Math.min(1.15f, smoothVelocity / AndroidUtilities.dpf2(14f))));
+        animateBoost(isGlassStyle() ? Math.min(1.06f, 0.48f + midSwipeFactor * 0.62f) : midSwipeFactor * 0.4f);
         hostView.invalidate();
     }
 
     public void onDragStart(View selectedTab, float cx, float w) {
         dragging = true;
         pagerTracking = false;
+        touchDown = true;
         AndroidUtilities.cancelRunOnUIThread(settleRunnable);
         if (!initialized && selectedTab != null && selectedTab.getWidth() > 0) {
             snapToView(selectedTab);
@@ -245,7 +295,7 @@ public final class HerGlassLens {
         if (w > 0f) {
             springW.animateToFinalPosition(w);
         }
-        animateBoost(isGlassStyle() ? 1.0f : 0.55f);
+        animateBoost(isGlassStyle() ? 1.05f : 0.55f);
     }
 
     public void onDragMove(float cx, float w) {
@@ -260,6 +310,7 @@ public final class HerGlassLens {
 
     public void onDragEnd(View finalTab, float cx, float w) {
         dragging = false;
+        touchDown = false;
         if (finalTab != null && w > 0f) {
             lastTargetView = finalTab;
             targetCenterX = cx;
@@ -268,7 +319,7 @@ public final class HerGlassLens {
             springW.animateToFinalPosition(w);
         }
         AndroidUtilities.cancelRunOnUIThread(settleRunnable);
-        AndroidUtilities.runOnUIThread(settleRunnable, 140L);
+        AndroidUtilities.runOnUIThread(settleRunnable, 190L);
     }
 
     public void onDragEnd(View finalTab) {
@@ -285,8 +336,12 @@ public final class HerGlassLens {
             snapToView(selectedTab, cx, w);
         } else if (!springX.isRunning() && !springW.isRunning()
                 && (Math.abs(cx - targetCenterX) > 2f || Math.abs(w - targetWidth) > 2f)) {
-            lastTargetView = selectedTab;
-            snapTo(cx, w);
+            if (lastTargetView != null && lastTargetView != selectedTab) {
+                animateTo(selectedTab, cx, w, true);
+            } else {
+                lastTargetView = selectedTab;
+                snapTo(cx, w);
+            }
         }
     }
 
@@ -306,236 +361,289 @@ public final class HerGlassLens {
     }
 
     /**
-     * Optical magnification factor under the convex glass droplet (>= 1.0).
+     * Kept for backwards compatibility; prefer 3-pass drawBase -> clipPath -> drawOverGlass.
      */
     public float childOpticalScale(View child, float childCx) {
-        if (!initialized || child == null || child.getWidth() <= 0) {
-            return 1f;
-        }
-        float boost = Math.max(0f, Math.min(1f, boostHolder.getValue()));
-        if (boost < 0.015f) return 1f;
-        float cx = centerXHolder.getValue();
-        float w = Math.max(child.getWidth(), widthHolder.getValue());
-        float dist = Math.abs(cx - childCx);
-        float prox = Math.max(0f, 1f - dist / Math.max(1f, w * 0.85f));
-        float smoothProx = prox * prox * (3f - 2f * prox);
-        float maxZoom = isGlassStyle() ? 0.125f : 0.055f;
-        return 1f + maxZoom * boost * smoothProx;
+        return 1f;
     }
 
     public float childOpticalScale(View child) {
-        if (child == null) return 1f;
-        return childOpticalScale(child, child.getX() + child.getWidth() * 0.5f);
+        return 1f;
     }
 
-    /**
-     * Subtle refraction parallax offset as the curved glass edge sweeps over an icon.
-     */
     public float childParallaxX(View child, float childCx) {
-        if (!initialized || !isGlassStyle() || child == null || child.getWidth() <= 0) return 0f;
-        float boost = Math.max(0f, Math.min(1f, boostHolder.getValue()));
-        if (boost < 0.05f) return 0f;
-        float cx = centerXHolder.getValue();
-        float w = Math.max(child.getWidth(), widthHolder.getValue());
-        float delta = childCx - cx;
-        float norm = delta / Math.max(1f, w * 0.8f);
-        if (Math.abs(norm) >= 1f) return 0f;
-        return -norm * (1f - Math.abs(norm)) * AndroidUtilities.dpf2(5.5f) * boost;
+        return 0f;
     }
 
     public float childParallaxX(View child) {
-        if (child == null) return 0f;
-        return childParallaxX(child, child.getX() + child.getWidth() * 0.5f);
+        return 0f;
     }
 
     /**
-     * Draws either 1:1 iPhone iOS 26 Liquid Glass droplet or clean Material You 3 tonal pill.
+     * Computes exact droplet geometry for the current frame.
      */
-    public void draw(@NonNull Canvas canvas, @NonNull ViewGroup host, int padTop, int padBottom) {
-        if (!initialized || host.getHeight() <= 0) return;
+    public boolean prepareFrame(@NonNull ViewGroup host, int padTop, int padBottom) {
+        if (!initialized || host.getHeight() <= 0) return false;
         float cx = centerXHolder.getValue();
         float w = widthHolder.getValue();
-        if (w <= 4f) return;
+        if (w <= 4f) return false;
 
         final int style = HerPrefs.navBarStyle();
-        if (style == HerPrefs.NAV_STOCK) return;
+        if (style == HerPrefs.NAV_STOCK) return false;
 
-        final float boost = Math.max(0f, Math.min(1.12f, boostHolder.getValue()));
-        final float stretch = Math.abs(stretchHolder.getValue());
-        final float signedVel = stretchHolder.getValue();
+        currentBoost = Math.max(0f, Math.min(1.12f, boostHolder.getValue()));
+        currentStretch = Math.abs(stretchHolder.getValue());
+        currentSignedVel = stretchHolder.getValue();
+
         final float baseHeight = Math.max(AndroidUtilities.dp(34), host.getHeight() - padTop - padBottom);
-        final float centerY = padTop + baseHeight * 0.5f;
+        currentCenterY = padTop + baseHeight * 0.5f;
 
         if (style == HerPrefs.NAV_M3_PILL || style == HerPrefs.NAV_MINIMAL_NO_PLAQUE) {
-            drawMaterialYouPill(canvas, cx, centerY, w, baseHeight, boost, stretch, style == HerPrefs.NAV_MINIMAL_NO_PLAQUE);
+            boolean minimal = style == HerPrefs.NAV_MINIMAL_NO_PLAQUE;
+            float extraX = AndroidUtilities.dpf2(3.5f * currentBoost + 6.0f * currentStretch);
+            float extraY = AndroidUtilities.dpf2(minimal ? 1.5f * currentBoost : -1.0f + 2.0f * currentBoost);
+            float halfW = (minimal ? Math.min(w * 0.86f, AndroidUtilities.dp(72)) : w) * 0.5f + extraX;
+            float halfH = (minimal ? Math.min(baseHeight * 0.86f, AndroidUtilities.dp(38)) : baseHeight) * 0.5f + extraY;
+            lensRect.set(cx - halfW, currentCenterY - halfH, cx + halfW, currentCenterY + halfH);
+            currentCornerRadius = Math.min(lensRect.width(), lensRect.height()) * 0.5f;
+        } else {
+            // Bold liquid droplet: slightly proud of the track at rest (+2.5dp), dramatically swells
+            // above & below the dock bar (+11.5dp) and stretches with liquid inertia during motion!
+            float stretchX = AndroidUtilities.dpf2(10.5f * currentStretch * Math.max(0.35f, currentBoost));
+            float squashY = AndroidUtilities.dpf2(2.4f * currentStretch * currentBoost);
+            float bulgeX = AndroidUtilities.dpf2(2.5f + 7.5f * currentBoost) + stretchX;
+            float bulgeY = AndroidUtilities.dpf2(2.8f + 10.5f * currentBoost) - squashY;
+
+            // Keep droplet pleasantly round/capsule-like (not flat thin strip)
+            float minOrbW = baseHeight + AndroidUtilities.dpf2(10f);
+            float effW = Math.max(w * 0.94f, minOrbW);
+            float halfW = effW * 0.5f + bulgeX;
+            float halfH = baseHeight * 0.5f + bulgeY;
+
+            lensRect.set(cx - halfW, currentCenterY - halfH, cx + halfW, currentCenterY + halfH);
+            currentCornerRadius = Math.min(lensRect.width(), lensRect.height()) * 0.5f;
+        }
+
+        dropletPath.reset();
+        dropletPath.addRoundRect(lensRect, currentCornerRadius, currentCornerRadius, Path.Direction.CW);
+        return true;
+    }
+
+    /**
+     * PASS 1: Draws behind tabs — dock crystal rim + lifted droplet shadow + liquid backdrop tint.
+     */
+    public void drawBase(@NonNull Canvas canvas, @NonNull ViewGroup host, int padTop, int padBottom) {
+        if (!prepareFrame(host, padTop, padBottom)) return;
+
+        final int style = HerPrefs.navBarStyle();
+        if (style == HerPrefs.NAV_M3_PILL || style == HerPrefs.NAV_MINIMAL_NO_PLAQUE) {
+            HerDesign.Palette pal = HerDesign.palette();
+            boolean minimal = style == HerPrefs.NAV_MINIMAL_NO_PLAQUE;
+            bodyPaint.setShader(null);
+            bodyPaint.setColor(ColorUtils.setAlphaComponent(pal.accent, pal.dark ? (minimal ? 56 : 46) : (minimal ? 44 : 34)));
+            canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
             return;
         }
 
-        drawIos26LiquidGlass(canvas, cx, centerY, w, baseHeight, boost, stretch, signedVel);
-    }
+        final boolean dark = HerTheme.isEffectiveDark();
+        final HerTheme.TonalScheme scheme = HerTheme.scheme();
 
-    private void drawMaterialYouPill(Canvas canvas, float cx, float centerY, float w, float baseHeight,
-                                     float boost, float stretch, boolean minimal) {
-        HerDesign.Palette pal = HerDesign.palette();
-        float extraX = AndroidUtilities.dpf2(3.5f * boost + 6.0f * stretch);
-        float extraY = AndroidUtilities.dpf2(minimal ? 1.5f * boost : -1.5f + 2.0f * boost);
-        float halfW = (minimal ? Math.min(w * 0.86f, AndroidUtilities.dp(72)) : w) * 0.5f + extraX;
-        float halfH = (minimal ? Math.min(baseHeight * 0.86f, AndroidUtilities.dp(38)) : baseHeight) * 0.5f + extraY;
+        // Subtle crystal bevel around the dock bar itself (matching the reference glass pill)
+        if (padTop >= AndroidUtilities.dp(6)) {
+            float inset = Math.max(AndroidUtilities.dp(3), padTop - AndroidUtilities.dp(4));
+            dockRect.set(inset, inset, host.getWidth() - inset, host.getHeight() - inset);
+            float dr = dockRect.height() * 0.5f;
+            dockRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1.1f));
+            dockRimPaint.setShader(new LinearGradient(
+                    dockRect.left, dockRect.top, dockRect.left, dockRect.bottom,
+                    new int[]{
+                            Color.argb(dark ? 115 : 210, 255, 255, 255),
+                            Color.argb(dark ? 28 : 55, 255, 255, 255),
+                            Color.argb(dark ? 80 : 140, 220, 238, 255)
+                    },
+                    new float[]{0f, 0.5f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawRoundRect(dockRect, dr, dr, dockRimPaint);
+        }
 
-        lensRect.set(cx - halfW, centerY - halfH, cx + halfW, centerY + halfH);
-        float r = Math.min(lensRect.width(), lensRect.height()) * 0.5f;
+        // 1. Soft physical elevation shadow beneath the water droplet
+        float shAlpha = dark ? (0.24f + 0.30f * currentBoost) : (0.10f + 0.16f * currentBoost);
+        shadowRect.set(lensRect);
+        shadowRect.offset(0f, AndroidUtilities.dpf2(2.0f + 3.0f * currentBoost));
+        shadowRect.inset(-AndroidUtilities.dpf2(1.2f + 1.4f * currentBoost), -AndroidUtilities.dpf2(0.8f + 1.0f * currentBoost));
+        shadowPaint.setColor(Color.argb((int) (255 * Math.min(0.55f, shAlpha)), 0, 0, 0));
+        canvas.drawRoundRect(shadowRect, currentCornerRadius + AndroidUtilities.dpf2(1.5f), currentCornerRadius + AndroidUtilities.dpf2(1.5f), shadowPaint);
 
-        int fill = pal.dark
-                ? ColorUtils.setAlphaComponent(pal.accent, minimal ? 52 : 44)
-                : ColorUtils.setAlphaComponent(pal.accent, minimal ? 42 : 34);
+        // 2. Clean translucent liquid-glass core tint
+        int baseGlass = dark
+                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF1A2438, scheme.primary, 0.34f), (int) (118 + 52 * currentBoost))
+                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFFFFFFF, scheme.primary, 0.14f), (int) (206 + 24 * currentBoost));
         bodyPaint.setShader(null);
-        bodyPaint.setColor(fill);
-        canvas.drawRoundRect(lensRect, r, r, bodyPaint);
+        bodyPaint.setColor(baseGlass);
+        canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
+
+        // 3. Luminous internal liquid glow (the glowing cyan/accent center bloom from the reference video)
+        int coreTint = ColorUtils.blendARGB(scheme.primary, dark ? 0xFF66E5FF : 0xFF8BE8FF, 0.38f);
+        float rad = Math.max(lensRect.width(), lensRect.height()) * 0.62f;
+        glowPaint.setShader(new RadialGradient(
+                lensRect.centerX(),
+                lensRect.centerY() - lensRect.height() * 0.08f,
+                Math.max(1f, rad),
+                new int[]{
+                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 78 : 54) + (dark ? 82 : 52) * currentBoost)),
+                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 22 : 16) + (dark ? 36 : 24) * currentBoost)),
+                        Color.TRANSPARENT
+                },
+                new float[]{0f, 0.56f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, glowPaint);
     }
 
-    private void drawIos26LiquidGlass(Canvas canvas, float cx, float centerY, float w, float baseHeight,
-                                      float boost, float stretch, float signedVel) {
+    /**
+     * PASS 2 HELPER: Covers the unmagnified tab underneath inside the droplet clip
+     * right before drawing the magnified refracted tab pass (so no double-vision ghosting!).
+     */
+    public void drawMagnifierBackdrop(@NonNull Canvas canvas) {
+        if (!isGlassStyle() || !isReady()) return;
+        final boolean dark = HerTheme.isEffectiveDark();
+        final HerTheme.TonalScheme scheme = HerTheme.scheme();
+
+        // Rich frosted glass well so the magnified icon inside pops cleanly with zero double-image
+        int well = dark
+                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF161D2C, scheme.primary, 0.28f), (int) (188 + 38 * currentBoost))
+                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFF6F9FF, scheme.primary, 0.12f), (int) (226 + 18 * currentBoost));
+        bodyPaint.setShader(null);
+        bodyPaint.setColor(well);
+        canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
+
+        // Soft glowing core right behind the magnified icon (just like the reference frames)
+        int glowCol = ColorUtils.blendARGB(scheme.primary, 0xFF5CE6FF, 0.42f);
+        float rad = Math.max(lensRect.width(), lensRect.height()) * 0.56f;
+        glowPaint.setShader(new RadialGradient(
+                lensRect.centerX(),
+                lensRect.centerY() - lensRect.height() * 0.10f,
+                Math.max(1f, rad),
+                new int[]{
+                        ColorUtils.setAlphaComponent(glowCol, (int) ((dark ? 95 : 52) + (dark ? 88 : 48) * currentBoost)),
+                        Color.TRANSPARENT
+                },
+                new float[]{0f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, glowPaint);
+    }
+
+    /**
+     * PASS 3: Draws ON TOP of the magnified clipped tab — convex glass sheen,
+     * lower caustic refraction crescent, Fresnel dispersion edges, and crisp crystal rim!
+     */
+    public void drawOverGlass(@NonNull Canvas canvas) {
+        if (!isGlassStyle() || !isReady()) return;
+
         final boolean dark = HerTheme.isEffectiveDark();
         final int chromLvl = HerPrefs.glassChromaticLevel(); // 0=soft, 1=iPhone, 2=vivid
+        final float boost = currentBoost;
+        final float r = currentCornerRadius;
 
-        // Liquid droplet expansion + velocity squash & stretch
-        float stretchPx = AndroidUtilities.dpf2(7.5f * stretch * Math.max(0.25f, boost));
-        float squashY = AndroidUtilities.dpf2(1.8f * stretch * boost);
-        float bulgeX = AndroidUtilities.dpf2(5.5f * boost) + stretchPx;
-        float bulgeY = AndroidUtilities.dpf2(8.5f * boost) - squashY;
-
-        float halfW = w * 0.5f + bulgeX;
-        float halfH = baseHeight * 0.5f + bulgeY;
-        lensRect.set(cx - halfW, centerY - halfH, cx + halfW, centerY + halfH);
-        float r = Math.min(lensRect.width(), lensRect.height()) * 0.5f;
-
-        // 1. Soft physical elevation shadow (grows as droplet lifts off the bar)
-        if (boost > 0.02f || !dark) {
-            float shAlpha = dark ? (0.34f * boost) : (0.07f + 0.12f * boost);
-            shadowRect.set(lensRect);
-            shadowRect.offset(0f, AndroidUtilities.dpf2(1.5f + 2.5f * boost));
-            shadowRect.inset(-AndroidUtilities.dpf2(1.0f * boost), -AndroidUtilities.dpf2(0.8f * boost));
-            shadowPaint.setColor(Color.argb((int) (255 * Math.min(0.45f, shAlpha)), 0, 0, 0));
-            canvas.drawRoundRect(shadowRect, r + AndroidUtilities.dpf2(1f), r + AndroidUtilities.dpf2(1f), shadowPaint);
-        }
-
-        // 2. Translucent frosted glass interior (cleaner & clearer during lift, quiet at rest)
-        int restFill = dark ? Color.argb(34, 255, 255, 255) : Color.argb(214, 255, 255, 255);
-        int activeFill = dark ? Color.argb(46, 245, 248, 255) : Color.argb(198, 255, 255, 255);
-        bodyPaint.setShader(null);
-        bodyPaint.setColor(ColorUtils.blendARGB(restFill, activeFill, Math.min(1f, boost)));
-        canvas.drawRoundRect(lensRect, r, r, bodyPaint);
-
-        // 3. Cached vertical glass sheen + lower caustic reflection shaders
-        innerRect.set(lensRect);
-        innerRect.inset(AndroidUtilities.dpf2(0.75f), AndroidUtilities.dpf2(0.75f));
-        boolean rebuild = cachedSheenShader == null
-                || lastDark != dark
-                || Math.abs(lastGradTop - lensRect.top) > 0.5f
-                || Math.abs(lastGradBottom - lensRect.bottom) > 0.5f
-                || Math.abs(lastGradBoost - boost) > 0.02f;
-        if (rebuild) {
-            lastDark = dark;
-            lastGradTop = lensRect.top;
-            lastGradBottom = lensRect.bottom;
-            lastGradBoost = boost;
-
-            // Curved upper glass highlight (glossy crystal dome)
-            int topSheen = Color.argb((int) ((dark ? 42 : 110) + (dark ? 54 : 65) * boost), 255, 255, 255);
-            int midClear = Color.argb(0, 255, 255, 255);
-            int botBounce = Color.argb((int) ((dark ? 12 : 28) + (dark ? 32 : 42) * boost), 255, 255, 255);
-            cachedSheenShader = new LinearGradient(
-                    lensRect.left, lensRect.top,
-                    lensRect.left, lensRect.bottom,
-                    new int[]{topSheen, midClear, midClear, botBounce},
-                    new float[]{0f, 0.36f, 0.78f, 1f},
-                    Shader.TileMode.CLAMP
-            );
-
-            // Bottom inner caustic crescent glow (signature iOS 26 liquid lens refraction)
-            cachedCausticShader = new LinearGradient(
-                    innerRect.left, innerRect.centerY(),
-                    innerRect.left, innerRect.bottom,
-                    Color.TRANSPARENT,
-                    Color.argb((int) ((dark ? 44 : 58) * boost), 220, 240, 255),
-                    Shader.TileMode.CLAMP
-            );
-
-            // Hairline specular glass bevel (subtle at rest, crisp diamond edge during lift)
-            int rimTopA = Math.min(250, (int) ((dark ? 68 : 195) + (dark ? 155 : 55) * boost));
-            int rimMidA = Math.min(180, (int) ((dark ? 18 : 45) + (dark ? 75 : 65) * boost));
-            int rimBotA = Math.min(210, (int) ((dark ? 36 : 95) + (dark ? 115 : 80) * boost));
-            cachedRimWhiteShader = new LinearGradient(
-                    lensRect.left, lensRect.top,
-                    lensRect.left, lensRect.bottom,
-                    new int[]{
-                            Color.argb(rimTopA, 255, 255, 255),
-                            Color.argb(rimMidA, 255, 255, 255),
-                            Color.argb(rimBotA, 255, 255, 255)
-                    },
-                    new float[]{0f, 0.52f, 1f},
-                    Shader.TileMode.CLAMP
-            );
-
-            // Micro-chromatic Fresnel edge dispersion shaders (ONLY active while moving/lifting!)
-            float chromMul = chromLvl == 0 ? 0.45f : (chromLvl == 2 ? 1.35f : 0.92f);
-            int cAlpha = Math.min(210, (int) (145 * boost * chromMul));
-            int wAlpha = Math.min(190, (int) (125 * boost * chromMul));
-            cachedRimCyanShader = new LinearGradient(
-                    lensRect.left, lensRect.top,
-                    lensRect.right, lensRect.bottom,
-                    new int[]{
-                            Color.argb(cAlpha, 96, 224, 255),
-                            Color.argb(cAlpha / 5, 130, 232, 255),
-                            Color.argb((int) (cAlpha * 0.72f), 165, 195, 255)
-                    },
-                    new float[]{0f, 0.5f, 1f},
-                    Shader.TileMode.CLAMP
-            );
-            cachedRimWarmShader = new LinearGradient(
-                    lensRect.right, lensRect.top,
-                    lensRect.left, lensRect.bottom,
-                    new int[]{
-                            Color.argb(wAlpha, 255, 204, 128),
-                            Color.argb(wAlpha / 5, 255, 165, 185),
-                            Color.argb((int) (wAlpha * 0.75f), 220, 155, 255)
-                    },
-                    new float[]{0f, 0.5f, 1f},
-                    Shader.TileMode.CLAMP
-            );
-        }
-
-        sheenPaint.setShader(cachedSheenShader);
+        // 1. Curved upper convex dome sheen + lower specular bounce
+        int topA = Math.min(220, (int) ((dark ? 78 : 135) + (dark ? 72 : 65) * boost));
+        int botA = Math.min(180, (int) ((dark ? 42 : 65) + (dark ? 68 : 60) * boost));
+        sheenPaint.setShader(new LinearGradient(
+                lensRect.left, lensRect.top,
+                lensRect.left, lensRect.bottom,
+                new int[]{
+                        Color.argb(topA, 255, 255, 255),
+                        Color.argb(topA / 4, 240, 250, 255),
+                        Color.TRANSPARENT,
+                        Color.TRANSPARENT,
+                        Color.argb(botA, 195, 238, 255)
+                },
+                new float[]{0f, 0.22f, 0.44f, 0.76f, 1f},
+                Shader.TileMode.CLAMP
+        ));
         canvas.drawRoundRect(lensRect, r, r, sheenPaint);
 
-        if (boost > 0.04f) {
-            float ir = Math.max(1f, r - AndroidUtilities.dpf2(0.75f));
-            causticPaint.setShader(cachedCausticShader);
-            canvas.drawRoundRect(innerRect, ir, ir, causticPaint);
-        }
+        // 2. Signature luminous lower caustic crescent inside the water droplet
+        innerRect.set(lensRect);
+        innerRect.inset(AndroidUtilities.dpf2(1.4f), AndroidUtilities.dpf2(1.4f));
+        float ir = Math.max(1f, r - AndroidUtilities.dpf2(1.4f));
+        causticPaint.setShader(new LinearGradient(
+                innerRect.left, innerRect.centerY() + innerRect.height() * 0.12f,
+                innerRect.left, innerRect.bottom,
+                Color.TRANSPARENT,
+                Color.argb((int) ((dark ? 58 : 72) + (dark ? 78 : 68) * boost), 160, 232, 255),
+                Shader.TileMode.CLAMP
+        ));
+        canvas.drawRoundRect(innerRect, ir, ir, causticPaint);
 
-        // 4. Micro-chromatic Fresnel dispersion edges (strictly during lift/slide, zero rainbow at rest!)
-        if (boost > 0.06f) {
-            float dir = signedVel >= 0f ? 1f : -1f;
-            float shiftX = AndroidUtilities.dpf2((0.9f + 0.7f * stretch) * boost) * dir;
-            float shiftY = AndroidUtilities.dpf2(0.55f * boost);
+        // 3. Fresnel chromatic dispersion fringes along left/right curved bevels
+        float chromMul = chromLvl == 0 ? 0.50f : (chromLvl == 2 ? 1.38f : 0.96f);
+        float dispersionFactor = Math.min(1.1f, 0.28f + 0.82f * boost);
+        float dir = currentSignedVel >= 0f ? 1f : -1f;
+        float shiftX = AndroidUtilities.dpf2((0.8f + 1.15f * Math.max(boost, currentStretch)) * chromMul) * dir;
+        float shiftY = AndroidUtilities.dpf2(0.55f * dispersionFactor);
 
-            fringeRectA.set(lensRect);
-            fringeRectA.offset(-shiftX, -shiftY);
-            rimCyanPaint.setShader(cachedRimCyanShader);
-            rimCyanPaint.setStrokeWidth(AndroidUtilities.dpf2(0.95f + 0.45f * boost));
-            canvas.drawRoundRect(fringeRectA, r, r, rimCyanPaint);
+        int cAlpha = Math.min(230, (int) (170 * dispersionFactor * chromMul));
+        int wAlpha = Math.min(220, (int) (155 * dispersionFactor * chromMul));
 
-            fringeRectB.set(lensRect);
-            fringeRectB.offset(shiftX, shiftY);
-            rimWarmPaint.setShader(cachedRimWarmShader);
-            rimWarmPaint.setStrokeWidth(AndroidUtilities.dpf2(0.95f + 0.45f * boost));
-            canvas.drawRoundRect(fringeRectB, r, r, rimWarmPaint);
-        }
+        fringeRectA.set(lensRect);
+        fringeRectA.offset(-shiftX, -shiftY);
+        rimCyanPaint.setShader(new LinearGradient(
+                fringeRectA.left, fringeRectA.top,
+                fringeRectA.right, fringeRectA.bottom,
+                new int[]{
+                        Color.argb(cAlpha, 72, 236, 255),
+                        Color.argb(cAlpha / 4, 130, 240, 255),
+                        Color.argb((int) (cAlpha * 0.85f), 145, 190, 255)
+                },
+                new float[]{0f, 0.5f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        rimCyanPaint.setStrokeWidth(AndroidUtilities.dpf2(1.2f + 0.65f * boost));
+        canvas.drawRoundRect(fringeRectA, r, r, rimCyanPaint);
 
-        // 5. Crisp pure specular glass bevel rim
-        rimWhitePaint.setShader(cachedRimWhiteShader);
-        rimWhitePaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f + 0.6f * boost));
+        fringeRectB.set(lensRect);
+        fringeRectB.offset(shiftX, shiftY);
+        rimWarmPaint.setShader(new LinearGradient(
+                fringeRectB.right, fringeRectB.top,
+                fringeRectB.left, fringeRectB.bottom,
+                new int[]{
+                        Color.argb(wAlpha, 210, 150, 255),
+                        Color.argb(wAlpha / 4, 255, 195, 225),
+                        Color.argb((int) (wAlpha * 0.85f), 155, 135, 255)
+                },
+                new float[]{0f, 0.5f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        rimWarmPaint.setStrokeWidth(AndroidUtilities.dpf2(1.2f + 0.65f * boost));
+        canvas.drawRoundRect(fringeRectB, r, r, rimWarmPaint);
+
+        // 4. Razor-sharp gleaming white crystal bevel rim (defining look of the water droplet)
+        int rimTopA = Math.min(255, (int) ((dark ? 215 : 245) + 40 * boost));
+        int rimMidA = Math.min(210, (int) ((dark ? 95 : 135) + 75 * boost));
+        int rimBotA = Math.min(250, (int) ((dark ? 185 : 220) + 55 * boost));
+        rimWhitePaint.setShader(new LinearGradient(
+                lensRect.left, lensRect.top,
+                lensRect.left, lensRect.bottom,
+                new int[]{
+                        Color.argb(rimTopA, 255, 255, 255),
+                        Color.argb(rimMidA, 240, 248, 255),
+                        Color.argb(rimBotA, 255, 255, 255)
+                },
+                new float[]{0f, 0.5f, 1f},
+                Shader.TileMode.CLAMP
+        ));
+        rimWhitePaint.setStrokeWidth(AndroidUtilities.dpf2(1.55f + 0.55f * boost));
         canvas.drawRoundRect(lensRect, r, r, rimWhitePaint);
+    }
+
+    /**
+     * Convenience single-pass fallback (not used by MainTabsLayout / MiniGlassDock which use 3-pass).
+     */
+    public void draw(@NonNull Canvas canvas, @NonNull ViewGroup host, int padTop, int padBottom) {
+        drawBase(canvas, host, padTop, padBottom);
+        drawOverGlass(canvas);
     }
 }

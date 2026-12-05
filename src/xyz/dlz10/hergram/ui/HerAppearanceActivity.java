@@ -854,6 +854,7 @@ public class HerAppearanceActivity extends HerM3Views.BaseM3Fragment {
                 downX = ev.getX();
                 scrubbing = false;
                 lastScrubIndex = selectedIndex;
+                lens.onTouchDown();
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             } else if (action == MotionEvent.ACTION_MOVE) {
                 float dx = Math.abs(ev.getX() - downX);
@@ -885,6 +886,7 @@ public class HerAppearanceActivity extends HerM3Views.BaseM3Fragment {
                     lens.onDragEnd(tabs[selectedIndex]);
                     return true;
                 }
+                lens.onTouchUpOrCancel();
             }
             return super.dispatchTouchEvent(ev);
         }
@@ -914,27 +916,28 @@ public class HerAppearanceActivity extends HerM3Views.BaseM3Fragment {
 
         @Override
         protected void dispatchDraw(@NonNull Canvas canvas) {
-            if (HerGlassLens.isEnabled()) {
+            final boolean lensOn = HerGlassLens.isEnabled();
+            if (lensOn) {
                 lens.ensureTargetSynced(tabs[selectedIndex]);
-                lens.draw(canvas, this, getPaddingTop(), getPaddingBottom());
+                lens.drawBase(canvas, this, getPaddingTop(), getPaddingBottom());
             }
             super.dispatchDraw(canvas);
+            if (lensOn && HerGlassLens.isGlassStyle() && lens.isReady()) {
+                int save = canvas.save();
+                canvas.clipPath(lens.getDropletPath());
+                lens.drawMagnifierBackdrop(canvas);
+                float mag = lens.getOpticalMagnification();
+                float shiftX = lens.getRefractionShiftX();
+                canvas.translate(shiftX, 0f);
+                canvas.scale(mag, mag, lens.getCenterX(), lens.getCenterY());
+                super.dispatchDraw(canvas);
+                canvas.restoreToCount(save);
+                lens.drawOverGlass(canvas);
+            }
         }
 
         @Override
         protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-            if (HerGlassLens.isEnabled() && child != null) {
-                float s = lens.childOpticalScale(child);
-                float px = lens.childParallaxX(child);
-                if (s > 1.001f || Math.abs(px) > 0.2f) {
-                    int save = canvas.save();
-                    canvas.translate(px, 0f);
-                    canvas.scale(s, s, child.getX() + child.getWidth() * 0.5f, child.getY() + child.getHeight() * 0.5f);
-                    boolean res = super.drawChild(canvas, child, drawingTime);
-                    canvas.restoreToCount(save);
-                    return res;
-                }
-            }
             return super.drawChild(canvas, child, drawingTime);
         }
     }

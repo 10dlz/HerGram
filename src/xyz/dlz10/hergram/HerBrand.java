@@ -12,7 +12,7 @@ import android.net.Uri;
 public final class HerBrand {
 
     public static final String APP_NAME = "HerGram";
-    public static final String APP_VERSION = "2.3";
+    public static final String APP_VERSION = "2.3.1";
     public static final String AUTHOR_HANDLE = "@dlz10";
     public static final String AUTHOR_URL = "https://t.me/dlz10";
     public static final String CHANNEL_USERNAME = "HerDlz10";
