@@ -376,4 +376,71 @@ public final class HerPrefs {
     public static boolean isOwnerAccount(long uid) {
         return uid != 0 && prefs().getLong("owner_override_uid", 0L) == uid;
     }
+
+    // --- HerGram v2.4 Super Features ---
+
+    public static boolean noSponsoredAds() {
+        return prefs().getBoolean("feat_no_sponsored_ads", true);
+    }
+
+    public static void setNoSponsoredAds(boolean on) {
+        prefs().edit().putBoolean("feat_no_sponsored_ads", on).apply();
+    }
+
+    public static boolean disableProximityPause() {
+        return prefs().getBoolean("feat_disable_proximity", false);
+    }
+
+    public static void setDisableProximityPause(boolean on) {
+        prefs().edit().putBoolean("feat_disable_proximity", on).apply();
+    }
+
+    // 0 = Default reaction, 1 = Quick Reply, 2 = Copy text
+    public static int doubleTapAction() {
+        return prefs().getInt("feat_double_tap_action", 0);
+    }
+
+    public static void setDoubleTapAction(int mode) {
+        prefs().edit().putInt("feat_double_tap_action", Math.max(0, Math.min(2, mode))).apply();
+    }
+
+    public static boolean hdPhotoQuality() {
+        return prefs().getBoolean("feat_hd_photo", false);
+    }
+
+    public static void setHdPhotoQuality(boolean on) {
+        prefs().edit().putBoolean("feat_hd_photo", on).apply();
+    }
+
+    public static boolean ghostStories() {
+        return prefs().getBoolean("privacy_ghost_stories", false);
+    }
+
+    public static void setGhostStories(boolean on) {
+        prefs().edit().putBoolean("privacy_ghost_stories", on).apply();
+    }
+
+    public static boolean silentSendDefault() {
+        return prefs().getBoolean("feat_silent_send_default", false);
+    }
+
+    public static void setSilentSendDefault(boolean on) {
+        prefs().edit().putBoolean("feat_silent_send_default", on).apply();
+    }
+
+    public static boolean toastOnDelete() {
+        return prefs().getBoolean("chat_toast_on_delete", true);
+    }
+
+    public static void setToastOnDelete(boolean on) {
+        prefs().edit().putBoolean("chat_toast_on_delete", on).apply();
+    }
+
+    public static int activeFontStyle() {
+        return prefs().getInt("plugin_active_font", 0);
+    }
+
+    public static void setActiveFontStyle(int style) {
+        prefs().edit().putInt("plugin_active_font", Math.max(0, Math.min(7, style))).apply();
+    }
 }

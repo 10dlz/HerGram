@@ -423,4 +423,76 @@ public final class HerTheme {
             return false;
         }
     }
+
+    /**
+     * Full configuration backup string (theme + features + all custom plugins): HERBACKUP:...
+     */
+    public static String exportFullBackup() {
+        try {
+            org.json.JSONObject root = new org.json.JSONObject();
+            root.put("v", 24);
+            root.put("theme", exportPresetCode());
+            root.put("noAds", HerPrefs.noSponsoredAds());
+            root.put("noProx", HerPrefs.disableProximityPause());
+            root.put("dtap", HerPrefs.doubleTapAction());
+            root.put("hdPhoto", HerPrefs.hdPhotoQuality());
+            root.put("ghostStories", HerPrefs.ghostStories());
+            root.put("silentSend", HerPrefs.silentSendDefault());
+            root.put("toastDel", HerPrefs.toastOnDelete());
+            root.put("font", HerPrefs.activeFontStyle());
+            root.put("hideStories", HerPrefs.hideStories());
+            root.put("noNextCh", HerPrefs.disableNextChannel());
+            root.put("sec", HerPrefs.showSeconds());
+            root.put("stealth", HerPrefs.stealthRead());
+            root.put("hideTyp", HerPrefs.hideTyping());
+            root.put("antiDel", HerPrefs.antiDelete());
+            root.put("antiDelGray", HerPrefs.antiDeleteGrayStyle());
+            root.put("editHist", HerPrefs.editHistory());
+            root.put("plugins", new org.json.JSONArray(HerPlugins.exportAllCustomJson()));
+            String b64 = android.util.Base64.encodeToString(
+                    root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
+            return "HERBACKUP:" + b64;
+        } catch (Throwable ignored) {
+            return exportPresetCode();
+        }
+    }
+
+    public static boolean importFullBackup(String raw) {
+        if (TextUtils.isEmpty(raw)) return false;
+        String clean = raw.trim();
+        int idx = clean.indexOf("HERBACKUP:");
+        if (idx < 0) return false;
+        try {
+            String b64 = clean.substring(idx + 10).trim();
+            String json = new String(android.util.Base64.decode(b64, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            if (o.has("theme")) importPresetCode(o.optString("theme"));
+            if (o.has("noAds")) HerPrefs.setNoSponsoredAds(o.optBoolean("noAds"));
+            if (o.has("noProx")) HerPrefs.setDisableProximityPause(o.optBoolean("noProx"));
+            if (o.has("dtap")) HerPrefs.setDoubleTapAction(o.optInt("dtap"));
+            if (o.has("hdPhoto")) HerPrefs.setHdPhotoQuality(o.optBoolean("hdPhoto"));
+            if (o.has("ghostStories")) HerPrefs.setGhostStories(o.optBoolean("ghostStories"));
+            if (o.has("silentSend")) HerPrefs.setSilentSendDefault(o.optBoolean("silentSend"));
+            if (o.has("toastDel")) HerPrefs.setToastOnDelete(o.optBoolean("toastDel"));
+            if (o.has("font")) HerPrefs.setActiveFontStyle(o.optInt("font"));
+            if (o.has("hideStories")) HerPrefs.setHideStories(o.optBoolean("hideStories"));
+            if (o.has("noNextCh")) HerPrefs.setDisableNextChannel(o.optBoolean("noNextCh"));
+            if (o.has("sec")) HerPrefs.setShowSeconds(o.optBoolean("sec"));
+            if (o.has("stealth")) HerPrefs.setStealthRead(o.optBoolean("stealth"));
+            if (o.has("hideTyp")) HerPrefs.setHideTyping(o.optBoolean("hideTyp"));
+            if (o.has("antiDel")) HerPrefs.setAntiDelete(o.optBoolean("antiDel"));
+            if (o.has("antiDelGray")) HerPrefs.setAntiDeleteGrayStyle(o.optBoolean("antiDelGray"));
+            if (o.has("editHist")) HerPrefs.setEditHistory(o.optBoolean("editHist"));
+            if (o.has("plugins")) {
+                org.json.JSONArray arr = o.optJSONArray("plugins");
+                if (arr != null) HerPlugins.importAllFromBackupJson(arr.toString());
+            }
+            invalidateCache();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 }

@@ -235,6 +235,27 @@ public final class HerAntiDelete {
             }
         }
         flushAsync();
+        HerFocusTracker.recordDeletedIntercepted(1);
+        maybeToastDeleted(chatTitle, sender);
+    }
+
+    private static volatile long lastToastMs;
+
+    private static void maybeToastDeleted(String chatTitle, String sender) {
+        if (!HerPrefs.toastOnDelete()) return;
+        long now = System.currentTimeMillis();
+        if (now - lastToastMs < 2500L) return;
+        lastToastMs = now;
+        String who = !TextUtils.isEmpty(sender) ? sender : chatTitle;
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                if (ApplicationLoader.applicationContext != null) {
+                    Toast.makeText(ApplicationLoader.applicationContext,
+                            "Удалено (" + who + ") · сохранено в архив", Toast.LENGTH_SHORT).show();
+                }
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     public static int logCount() {

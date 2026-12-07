@@ -8,13 +8,14 @@ import android.content.Context;
 import android.widget.LinearLayout;
 
 import org.telegram.messenger.R;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 
 import xyz.dlz10.hergram.HerPrefs;
 import xyz.dlz10.hergram.HerPrivacy;
 
 /**
- * Streamer & Screen Privacy settings in Material You 3 Expressive design.
+ * Streamer, Ghost Mode 2.0 & Screen Privacy settings in Material You 3 Expressive design.
  */
 public class HerPrivacyActivity extends HerM3Views.BaseM3Fragment {
 
@@ -25,11 +26,30 @@ public class HerPrivacyActivity extends HerM3Views.BaseM3Fragment {
 
     @Override
     protected String getM3Subtitle() {
-        return "Невидимка · Стриминг · Защита экрана";
+        return "Призрак · Анонимные истории · Защита экрана";
     }
 
     @Override
     protected void buildM3Content(Context ctx, LinearLayout root) {
+        boolean allGhost = HerPrefs.stealthRead() && HerPrefs.hideTyping() && HerPrefs.hideVoiceListenAck() && HerPrefs.ghostStories();
+
+        // 0. One-tap Master Ghost Mode
+        root.addView(HerM3Views.sectionLabel(ctx, "Быстрый режим"));
+        LinearLayout masterCard = HerM3Views.card(ctx);
+        masterCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility_off,
+                "Полный режим Призрака",
+                "Включает разом нечиталку, скрытие набора, ГС и историй",
+                allGhost, on -> {
+                    HerPrefs.setStealthRead(on);
+                    HerPrefs.setHideTyping(on);
+                    HerPrefs.setHideVoiceListenAck(on);
+                    HerPrefs.setGhostStories(on);
+                    rebuildScreen();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info,
+                            on ? "Режим Призрака полностью активирован" : "Режим Призрака отключён").show();
+                }));
+        root.addView(masterCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         // 1. Stealth
         root.addView(HerM3Views.sectionLabel(ctx, "Режим невидимки (Нечиталка)"));
         LinearLayout stealthCard = HerM3Views.card(ctx);
@@ -38,6 +58,12 @@ public class HerPrivacyActivity extends HerM3Views.BaseM3Fragment {
                 "Собеседник не увидит две галочки при открытии чата",
                 HerPrefs.stealthRead(),
                 HerPrefs::setStealthRead));
+        stealthCard.addView(HerM3Views.divider(ctx));
+        stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_looks,
+                "Анонимный просмотр историй",
+                "Не отправляет серверу отметку о просмотре чужих сторис",
+                HerPrefs.ghostStories(),
+                HerPrefs::setGhostStories));
         stealthCard.addView(HerM3Views.divider(ctx));
         stealthCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_keyboard,
                 "Скрывать статус «печатает…»",

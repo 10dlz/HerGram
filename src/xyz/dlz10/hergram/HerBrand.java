@@ -12,7 +12,7 @@ import android.net.Uri;
 public final class HerBrand {
 
     public static final String APP_NAME = "HerGram";
-    public static final String APP_VERSION = "2.3.1";
+    public static final String APP_VERSION = "2.4";
     public static final String AUTHOR_HANDLE = "@dlz10";
     public static final String AUTHOR_URL = "https://t.me/dlz10";
     public static final String CHANNEL_USERNAME = "HerDlz10";
@@ -29,6 +29,7 @@ public final class HerBrand {
     public static final String VMETA_ENDPOINT = FIREBASE_RTDB_BASE + "/vmeta.json";
     public static final String VCLAIMS_ENDPOINT = FIREBASE_RTDB_BASE + "/vclaims.json";
     public static final String VERSION_ENDPOINT = FIREBASE_RTDB_BASE + "/version.json";
+    public static final String PLUGINS_ENDPOINT = FIREBASE_RTDB_BASE + "/plugins.json";
 
     public static String userProfileEndpoint(long uid) {
         return FIREBASE_RTDB_BASE + "/users/" + uid + ".json";

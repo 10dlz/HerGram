@@ -20,7 +20,7 @@ import xyz.dlz10.hergram.HerDesign;
 import xyz.dlz10.hergram.HerPrefs;
 
 /**
- * Chat Toolkit & AyuGram 2.1 settings in clean Material You 3 Expressive design.
+ * Chat Toolkit & AyuGram 2.1 settings + HerGram v2.4 Super Features in clean Material You 3 Expressive design.
  */
 public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
 
@@ -29,17 +29,60 @@ public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
 
     @Override
     protected String getM3Title() {
-        return "Чаты и AyuGram";
+        return "Чаты и фишки";
     }
 
     @Override
     protected String getM3Subtitle() {
-        return "Антиудаление · История правок · Комфорт";
+        return "AyuGram · Анти-реклама · Комфорт";
     }
 
     @Override
     protected void buildM3Content(Context ctx, LinearLayout root) {
-        // 1. AyuGram 2.1
+        HerDesign.Palette pal = HerDesign.palette();
+
+        // 1. Exclusive v2.4 Super Features
+        root.addView(HerM3Views.sectionLabel(ctx, "Эксклюзивные функции HerGram"));
+        LinearLayout proCard = HerM3Views.card(ctx);
+
+        TextView dtLabel = new TextView(ctx);
+        dtLabel.setText("Двойное нажатие по сообщению");
+        dtLabel.setTextColor(pal.inkMuted);
+        dtLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        dtLabel.setTypeface(AndroidUtilities.bold());
+        proCard.addView(dtLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 8, 4, 6));
+
+        String[] dtActions = {"Реакция", "Ответ", "Копия"};
+        proCard.addView(new HerM3Views.M3SegmentedBar(ctx, dtActions, HerPrefs.doubleTapAction(), HerPrefs::setDoubleTapAction),
+                LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        proCard.addView(HerM3Views.divider(ctx));
+        proCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_shield_person,
+                "Блокировка рекламы в каналах",
+                "Полностью вырезает рекламные посты Sponsored Telegram",
+                HerPrefs.noSponsoredAds(),
+                HerPrefs::setNoSponsoredAds));
+        proCard.addView(HerM3Views.divider(ctx));
+        proCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_graphic_eq,
+                "Защита ГС от датчика уха",
+                "Голосовые не гасят экран и не переходят в разговорный динамик",
+                HerPrefs.disableProximityPause(),
+                HerPrefs::setDisableProximityPause));
+        proCard.addView(HerM3Views.divider(ctx));
+        proCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_image,
+                "Фото в HD качестве (95%)",
+                "Меньше сжатия при отправке фотографий в чаты",
+                HerPrefs.hdPhotoQuality(),
+                HerPrefs::setHdPhotoQuality));
+        proCard.addView(HerM3Views.divider(ctx));
+        proCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_send,
+                "Беззвучная отправка по умолчанию",
+                "Отправляет сообщения без звука уведомления у получателя",
+                HerPrefs.silentSendDefault(),
+                HerPrefs::setSilentSendDefault));
+        root.addView(proCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // 2. AyuGram 2.1
         root.addView(HerM3Views.sectionLabel(ctx, "AyuGram 2.1 — Удалённые и правки"));
         LinearLayout ayuCard = HerM3Views.card(ctx);
         ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility,
@@ -55,6 +98,12 @@ public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
                     HerPrefs.setAntiDeleteGrayStyle(on);
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
                 }));
+        ayuCard.addView(HerM3Views.divider(ctx));
+        ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_campaign,
+                "Уведомление при удалении",
+                "Мгновенно показывает кто удалил сообщение",
+                HerPrefs.toastOnDelete(),
+                HerPrefs::setToastOnDelete));
         ayuCard.addView(HerM3Views.divider(ctx));
         ayuCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_history,
                 "История правок + Diff",
@@ -100,8 +149,8 @@ public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
         }
         root.addView(ayuCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        // 2. New v2.3 Tweaks & Comfort
-        root.addView(HerM3Views.sectionLabel(ctx, "Удобство и новые функции"));
+        // 3. Comfort & Navigation
+        root.addView(HerM3Views.sectionLabel(ctx, "Удобство и отображение"));
         LinearLayout comfortCard = HerM3Views.card(ctx);
         comfortCard.addView(HerM3Views.switchRow(ctx, R.drawable.hergram_ic_visibility_off,
                 "Скрыть истории сверху",
@@ -164,11 +213,10 @@ public class HerChatToolsActivity extends HerM3Views.BaseM3Fragment {
                 HerPrefs::setDisableWelcomeBanner));
         root.addView(comfortCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        // 3. Input Bar
+        // 4. Input Bar
         root.addView(HerM3Views.sectionLabel(ctx, "Поле ввода сообщений"));
         LinearLayout inputCard = HerM3Views.card(ctx);
 
-        HerDesign.Palette pal = HerDesign.palette();
         TextView linesLabel = new TextView(ctx);
         linesLabel.setText("Максимум видимых строк");
         linesLabel.setTextColor(pal.inkMuted);
