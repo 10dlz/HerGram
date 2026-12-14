@@ -369,7 +369,7 @@ public class HerPluginsActivity extends HerM3Views.BaseM3Fragment {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Заполните триггер или результат").show();
                 return;
             }
-            HerPlugins.createCustomPlugin(nm, "@dlz10_user", tr + " → " + rp, cats[catIdx[0]], tr, rp);
+            HerPlugins.createCustomPlugin(nm, "@HerDlz_user", tr + " → " + rp, cats[catIdx[0]], tr, rp);
             dialog.dismiss();
             rebuildScreen();
             BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Плагин создан и включён").show();

@@ -11,15 +11,15 @@
 > - *База Telegram for Android (`DrKLO/Telegram`) не включена в проприетарную собственность автора и остаётся под своей исходной лицензией GPLv2 в upstream-репозитории.*
 
 * **Официальный Telegram-канал:** [@HerGramMod](https://t.me/HerGramMod) · [@HerDlz10](https://t.me/HerDlz10)
-* **Разработчик:** `@dlz10` (`@dlz10.xyz`)
-* **Релизные сборки (`v2.4`):**
-  - `build/HerGram-2.4-universal.apk` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` — для всех телефонов)
-  - `build/HerGram-2.4-arm64.apk` (`arm64-v8a` — 64-bit, облегчённая)
-  - `build/HerGram-2.4-arm32.apk` (`armeabi-v7a` — 32-bit, для старых и бюджетных устройств)
+* **Разработчик:** `@HerDlz` (`https://t.me/HerDlz`)
+* **Релизные сборки (`v2.4.1`):**
+  - `build/HerGram-2.4.1-universal.apk` (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` — для всех телефонов)
+  - `build/HerGram-2.4.1-arm64.apk` (`arm64-v8a` — 64-bit, облегчённая)
+  - `build/HerGram-2.4.1-arm32.apk` (`armeabi-v7a` — 32-bit, для старых и бюджетных устройств)
 
 ---
 
-## Возможности HerGram v2.4 (Система плагинов + Мульти-архитектура + Material You 3)
+## Возможности HerGram v2.4.1 (Стеклянный UI + Плагины + Мульти-архитектура)
 
 - **Система плагинов `HerPlugins` (`HerPluginsActivity`, `HerMsgInspector`, in-chat sheet)**:
   - **8 встроенных модулей**: Калькулятор (`/calc` и авто `=выражение`), Шифры (`/b64`, `/hex`, `/rot13`, `/bin` + авто-декодер в меню сообщения), Макросы (`;;shrug`, `;;tableflip`, `;;lenny`, `;;sh`, `;;gm`, `;;gn`, `;;time`, `;;date`, `%date%`, `%time%`, `%rand%`, `%hergram%`), Эффекты (`/mock`, `/rev`, `/vapor`, `/uwu`, `/zalgo`, `/spoiler`), Авто-шрифт сообщений (8 Unicode-стилей), Чистые ссылки+, Блокировка рекламы в каналах и Счётчик активности.

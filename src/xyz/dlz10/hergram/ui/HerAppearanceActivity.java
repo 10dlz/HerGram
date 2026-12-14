@@ -832,12 +832,12 @@ public class HerAppearanceActivity extends HerM3Views.BaseM3Fragment {
             boolean stock = HerPrefs.navBarStyle() == HerPrefs.NAV_STOCK;
             for (int i = 0; i < tabs.length; i++) {
                 boolean sel = i == selectedIndex;
-                int tint = sel ? s.primary : s.inkMuted;
+                int tint = sel ? s.textAccent : s.inkMuted;
                 icons[i].setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN));
                 labels[i].setTextColor(tint);
                 labels[i].setVisibility(compact ? GONE : VISIBLE);
                 if (stock && sel) {
-                    tabs[i].setBackground(HerDesign.pill(ColorUtils.setAlphaComponent(s.primary, s.dark ? 45 : 30)));
+                    tabs[i].setBackground(HerDesign.pill(ColorUtils.setAlphaComponent(s.textAccent, s.dark ? 45 : 30)));
                 } else {
                     tabs[i].setBackground(null);
                 }

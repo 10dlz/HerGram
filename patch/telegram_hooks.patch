@@ -16130,8 +16130,51 @@ index cf71c16a..e5b8df06 100644
              if (subtitleTextView != null) {
                  subtitleTextView.setText(newSubtitle);
                  if (overrideSubtitleColor == null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+index ce74c418..2b0b9720 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -59,6 +59,7 @@ public class ProfileActionsView extends View {
+     private final List<Action> actions = new ArrayList<>();
+     private final Paint paint = new Paint();
+     private final Paint shaderPaint = new Paint();
++    private final Paint glassStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private float parentExpanded;
+ 
+     public boolean isAnimatingCallAction = false;
+@@ -130,6 +131,8 @@ public class ProfileActionsView extends View {
+ 
+         paint.setColor(Color.BLACK);
+         paint.setAlpha(40);
++        glassStrokePaint.setStyle(Paint.Style.STROKE);
++        glassStrokePaint.setStrokeWidth(dpf2(1f));
+ 
+         xpadding = dpf2(14);
+         ypadding = dpf2(12);
+@@ -183,6 +186,9 @@ public class ProfileActionsView extends View {
+     }
+ 
+     private boolean isButtonColorLight() {
++        if (Color.alpha(color) < 180) {
++            return !Theme.isCurrentThemeDark();
++        }
+         return AndroidUtilities.computePerceivedBrightness(color) > 0.72f;
+     }
+ 
+@@ -315,6 +321,11 @@ public class ProfileActionsView extends View {
+                     }
+ 
+                     canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
++                    if (!hasColorById && radialGradient == null) {
++                        int edgeAlpha = (int) ((Theme.isCurrentThemeDark() ? 58 : 34) * action.getAlpha() * alphaFraction1);
++                        glassStrokePaint.setColor(Theme.isCurrentThemeDark() ? Color.argb(edgeAlpha, 255, 255, 255) : Color.argb(edgeAlpha, 0, 0, 0));
++                        canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, glassStrokePaint);
++                    }
+                     if (radialGradient != null) {
+                         int wasAlpha2 = shaderPaint.getAlpha();
+                         shaderPaint.setAlpha((int) (action.getAlpha() * alphaFraction1 * wasAlpha2));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 44295250..a703ca24 100644
+index 44295250..16fc73b4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 @@ -147,6 +147,31 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
@@ -16166,6 +16209,17 @@ index 44295250..a703ca24 100644
      @Override
      protected void dispatchDraw(@NonNull Canvas canvas) {
          final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
+@@ -205,7 +230,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
+                 premiumStarDrawable.draw(canvas);
+             } else {
+-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
++                int badgeColor = ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue());
++                paintCounterBackground.setColor(badgeColor);
++                counter.setTextColor(AndroidUtilities.computePerceivedBrightness(badgeColor) > 0.62f ? 0xFF14141A : Color.WHITE);
+                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
+                 counter.setBounds(tmpRectF);
+                 counter.draw(canvas);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 index 48ec85be..917622fb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
@@ -16529,7 +16583,7 @@ index de2413c7..48fe342c 100644
              showProxyButton(false, animated);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 8f1a10be..d7aa58ef 100644
+index 8f1a10be..bafe98e1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 @@ -273,6 +273,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
@@ -16569,7 +16623,24 @@ index 8f1a10be..d7aa58ef 100644
          updateLayoutWrapper = new UpdateLayoutWrapper(context);
          contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
  
-@@ -723,9 +733,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -574,12 +584,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+             final float left = x + dp(5);
+             final float centerY = (top + bottom) / 2f + dp(1);
+             final float halfHeight = dp(HEIGHT_DP) / 2f;
+-            backgroundPaint.setColor(getThemedColor(
++            int badgeBg = getThemedColor(
+                 hasUnmutedUnreadDialogs ?
+                     Theme.key_featuredStickers_addButton :
+                     Theme.key_chats_tabUnreadUnactiveBackground
+-            ));
+-            textPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
++            );
++            backgroundPaint.setColor(badgeBg);
++            textPaint.setColor(AndroidUtilities.computePerceivedBrightness(badgeBg) > 0.62f ? 0xFF14141A : 0xFFFFFFFF);
+             AndroidUtilities.rectTmp.set(left, centerY - halfHeight, left + counterWidth, centerY + halfHeight);
+             canvas.drawRoundRect(AndroidUtilities.rectTmp, halfHeight, halfHeight, backgroundPaint);
+             final Paint.FontMetrics fontMetrics = textPaint.getFontMetrics();
+@@ -723,9 +734,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          return btn;
      }
  
@@ -16593,7 +16664,7 @@ index 8f1a10be..d7aa58ef 100644
              selectTab(viewPager.getCurrentPosition(), true);
              setGestureSelectedOverride(0, false);
          }
-@@ -756,7 +780,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -756,7 +781,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              final float position = viewPager.getPositionAnimated();
              setGestureSelectedOverride(position, isDragByGesture);
              if (isDragByGesture) {
@@ -16612,7 +16683,7 @@ index 8f1a10be..d7aa58ef 100644
              }
          }
  
-@@ -849,9 +883,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -849,9 +884,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      public GlassTabView[] tabs;
  
      public void selectTab(int position, boolean animated) {
@@ -16631,7 +16702,7 @@ index 8f1a10be..d7aa58ef 100644
          }
      }
  
-@@ -1052,10 +1094,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1052,10 +1095,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          }
      }
  
@@ -16656,6 +16727,21 @@ index 8f1a10be..d7aa58ef 100644
  
          final float animatedPosition = viewPager.getPositionAnimated();
          final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
+@@ -1231,6 +1288,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         }
+     }
+ 
++    @Override
++    public int getNavigationBarColor() {
++        if (xyz.dlz10.hergram.HerTheme.isEffectiveDark()) {
++            return xyz.dlz10.hergram.HerTheme.isAmoled() ? 0xFF000000 : xyz.dlz10.hergram.HerTheme.scheme().bg;
++        }
++        return getThemedColor(Theme.key_windowBackgroundWhite);
++    }
++
+     @Override
+     public EdgeToEdgeSupportMode getEdgeToEdgeSupportMode() {
+         return EdgeToEdgeSupportMode.FULL;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 index 5667c398..f7eb0048 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
@@ -16980,7 +17066,7 @@ index 5667c398..f7eb0048 100644
          return super.dispatchTouchEvent(ev);
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 7805f9d6..9e83ab92 100644
+index 7805f9d6..78460bcc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 @@ -663,6 +663,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
@@ -16991,7 +17077,28 @@ index 7805f9d6..9e83ab92 100644
      private int notificationsDividerRow;
      private int notificationsRow;
      private int bizHoursRow;
-@@ -1357,6 +1358,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1268,15 +1269,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             } else {
+                 actionBarBackgroundColor = currentColor;
+                 hasColorById = false;
+-                if (AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_actionBarDefault)) > .8f) {
+-                    emojiColor = Color.WHITE; // getThemedColor(Theme.key_windowBackgroundWhiteBlueText);
+-                    btnColor = Color.WHITE; // Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlueText), .75f);
+-                } else if (AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_actionBarDefault)) < .2f) {
+-                    emojiColor = Theme.multAlpha(Theme.adaptHSV(getThemedColor(Theme.key_actionBarDefault), +0.02f, +0.25f), .5f);
+-                    btnColor = Theme.multAlpha(Theme.adaptHSV(getThemedColor(Theme.key_actionBarDefault), +0.02f, +0.25f), .35f);
++                if (Theme.isCurrentThemeDark()) {
++                    emojiColor = Color.argb(120, 220, 226, 238);
++                    btnColor = Color.argb(42, 235, 238, 245);
+                 } else {
+-                    emojiColor = PeerColorActivity.adaptProfileEmojiColor(getThemedColor(Theme.key_actionBarDefault));
+-                    btnColor = Theme.multAlpha(PeerColorActivity.adaptProfileEmojiColor(getThemedColor(Theme.key_actionBarDefault)), .15f);
++                    emojiColor = Color.argb(115, 45, 50, 64);
++                    btnColor = Color.argb(26, 20, 24, 34);
+                 }
+             }
+             if (!animated) {
+@@ -1357,6 +1355,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              }
          }
  
@@ -17004,7 +17111,7 @@ index 7805f9d6..9e83ab92 100644
          @Override
          protected void onDraw(Canvas canvas) {
              final int height = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-@@ -1375,6 +1382,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1375,6 +1379,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
                      canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                  }
@@ -17047,7 +17154,7 @@ index 7805f9d6..9e83ab92 100644
                  if (hasEmoji) {
                      final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                      boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
-@@ -4507,6 +4550,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4507,6 +4547,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  openAddMember();
              } else if (position == usernameRow) {
                  processOnClickOrPress(position, view, x, y);
@@ -17061,7 +17168,7 @@ index 7805f9d6..9e83ab92 100644
              } else if (position == linkedCommunityRow) {
                  if (currentChat != null) {
                      showDialog(new CommunitySheet(this, currentChat.linked_community_id));
-@@ -6131,7 +6181,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -6131,7 +6178,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          if (userId != 0) {
              TLRPC.User user = getMessagesController().getUser(userId);
              if (user != null) {
@@ -17071,7 +17178,7 @@ index 7805f9d6..9e83ab92 100644
              }
          } else if (chatId != 0) {
              ChatObject.Call call = getMessagesController().getGroupCall(chatId, false);
-@@ -7472,12 +7523,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -7472,12 +7520,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  if (userInfo != null && userInfo.phone_calls_available) {
                      o.add(R.drawable.msg_calls, getString(R.string.CallViaTelegram), () -> {
                          if (getParentActivity() == null) return;
@@ -17088,7 +17195,7 @@ index 7805f9d6..9e83ab92 100644
                          });
                      }
                  }
-@@ -10568,6 +10621,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -10568,6 +10618,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          locationRow = -1;
          channelInfoRow = -1;
          usernameRow = -1;
@@ -17096,7 +17203,7 @@ index 7805f9d6..9e83ab92 100644
          settingsTimerRow = -1;
          settingsKeyRow = -1;
          notificationsDividerRow = -1;
-@@ -10762,6 +10816,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -10762,6 +10813,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  if (user != null && username != null) {
                      usernameRow = rowCount++;
                  }
@@ -17106,7 +17213,7 @@ index 7805f9d6..9e83ab92 100644
                  if (userInfo != null) {
                      if (userInfo.birthday != null) {
                          birthdayRow = rowCount++;
-@@ -10921,6 +10978,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -10921,6 +10975,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      usernameRow = rowCount++;
                  }
              }
@@ -17116,7 +17223,7 @@ index 7805f9d6..9e83ab92 100644
              if (emptyRow < 0 && emptyRow2 < 0) {
                  if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                      emptyRow2 = rowCount++;
-@@ -11350,6 +11410,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11350,6 +11407,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (user == null) {
                  return;
              }
@@ -17128,7 +17235,7 @@ index 7805f9d6..9e83ab92 100644
              shortStatus = user.photo != null && user.photo.personal;
              TLRPC.FileLocation photoBig = null;
              if (user.photo != null) {
-@@ -11470,14 +11535,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11470,14 +11532,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  if (a == 0 && copyFromChatActivity) {
                      ChatActivity chatActivity = (ChatActivity) prevFragment;
                      SimpleTextView titleTextView = chatActivity.avatarContainer.getTitleTextView();
@@ -17146,7 +17253,7 @@ index 7805f9d6..9e83ab92 100644
                  }
                  if (a == 0 && onlineTextOverride != null) {
                      onlineTextView[a].setText(onlineTextOverride);
-@@ -11786,7 +11851,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11786,7 +11848,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  if (a == 0 && copyFromChatActivity) {
                      ChatActivity chatActivity = (ChatActivity) prevFragment;
                      SimpleTextView titleTextView = chatActivity.avatarContainer.getTitleTextView();
@@ -17158,7 +17265,7 @@ index 7805f9d6..9e83ab92 100644
                          changed = true;
                      }
                      if (nameTextView[a].setRightDrawable(titleTextView.getRightDrawable())) {
-@@ -11815,6 +11883,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11815,6 +11880,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          title = Emoji.replaceEmoji(title, nameTextView[a].getPaint().getFontMetricsInt(), false);
                      } catch (Exception ignore) {
                      }
@@ -17166,7 +17273,7 @@ index 7805f9d6..9e83ab92 100644
                      if (nameTextView[a].setText(title)) {
                          changed = true;
                      }
-@@ -12151,6 +12220,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -12151,6 +12217,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (user == null) {
                  return;
              }
@@ -17178,7 +17285,7 @@ index 7805f9d6..9e83ab92 100644
              if (UserObject.isUserSelf(user)) {
                  if (myProfile) {
                      if (actionsView != null) {
-@@ -13556,7 +13630,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13556,7 +13627,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              phoneNumber = null;
                          }
                          isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
@@ -17187,7 +17294,7 @@ index 7805f9d6..9e83ab92 100644
                      } else if (position == noteRow) {
                          final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                          if (userInfo == null) return;
-@@ -13633,12 +13707,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13633,12 +13704,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              value = "";
                              usernames = new ArrayList<>();
                          }
@@ -17211,7 +17318,7 @@ index 7805f9d6..9e83ab92 100644
                      } else if (position == numberRow) {
                          TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                          String value;
-@@ -14372,7 +14456,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14372,7 +14453,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                      position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                  return VIEW_TYPE_HEADER;
@@ -17899,7 +18006,7 @@ index f7c8fcb7..23436d61 100644
              project.android {
                  if (namespace == null) {
 diff --git a/gradle.properties b/gradle.properties
-index 4a5efa19..6d90dc80 100644
+index 4a5efa19..e16d928a 100644
 --- a/gradle.properties
 +++ b/gradle.properties
 @@ -13,9 +13,9 @@
@@ -17907,7 +18014,7 @@ index 4a5efa19..6d90dc80 100644
  # org.gradle.parallel=true
  #Sat Mar 12 05:53:50 MSK 2016
 -APP_VERSION_CODE=7237
-+APP_VERSION_CODE=7238
++APP_VERSION_CODE=7239
  APP_VERSION_NAME=13.1.1
 -APP_PACKAGE=org.telegram.messenger
 +APP_PACKAGE=xyz.dlz10.hergram

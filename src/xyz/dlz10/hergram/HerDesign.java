@@ -73,6 +73,7 @@ public final class HerDesign {
         public final int surfaceAlt;
         public final int accent;
         public final int accentDim;
+        public final int textAccent;
         public final int onAccent;
         public final int ink;
         public final int inkMuted;
@@ -80,7 +81,7 @@ public final class HerDesign {
         public final int container;
         public final int onContainer;
 
-        Palette(boolean dark, int bg, int surface, int surfaceAlt, int accent, int accentDim, int onAccent,
+        Palette(boolean dark, int bg, int surface, int surfaceAlt, int accent, int accentDim, int textAccent, int onAccent,
                 int ink, int inkMuted, int outline, int container, int onContainer) {
             this.dark = dark;
             this.bg = bg;
@@ -88,6 +89,7 @@ public final class HerDesign {
             this.surfaceAlt = surfaceAlt;
             this.accent = accent;
             this.accentDim = accentDim;
+            this.textAccent = textAccent;
             this.onAccent = onAccent;
             this.ink = ink;
             this.inkMuted = inkMuted;
@@ -112,6 +114,7 @@ public final class HerDesign {
                 s.surfaceHigh,
                 s.primary,
                 s.primaryContainer,
+                s.textAccent,
                 s.onPrimary,
                 s.ink,
                 s.inkMuted,
@@ -141,6 +144,9 @@ public final class HerDesign {
         gd.setShape(GradientDrawable.RECTANGLE);
         gd.setColor(color);
         gd.setCornerRadius(AndroidUtilities.dp(999));
+        if (HerTheme.isEffectiveDark() && androidx.core.graphics.ColorUtils.calculateLuminance(color) < 0.22) {
+            gd.setStroke(Math.max(1, AndroidUtilities.dp(1)), android.graphics.Color.argb(56, 255, 255, 255));
+        }
         return gd;
     }
 

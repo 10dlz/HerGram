@@ -195,7 +195,7 @@ public final class HerEditHistory {
 
                 TextView curTag = new TextView(context);
                 curTag.setText("Сейчас (актуально)");
-                curTag.setTextColor(pal.accent);
+                curTag.setTextColor(pal.textAccent);
                 curTag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
                 curTag.setTypeface(AndroidUtilities.bold());
                 curRow.addView(curTag);
@@ -224,7 +224,7 @@ public final class HerEditHistory {
 
                     TextView ts = new TextView(context);
                     ts.setText("Версия #" + revNum + " · " + fmt.format(new Date(rev.atMs)));
-                    ts.setTextColor(pal.accent);
+                    ts.setTextColor(pal.textAccent);
                     ts.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
                     ts.setTypeface(AndroidUtilities.bold());
                     metaRow.addView(ts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));

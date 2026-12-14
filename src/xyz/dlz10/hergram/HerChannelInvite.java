@@ -159,8 +159,8 @@ public final class HerChannelInvite {
 
             TextView body = new TextView(activity);
             body.setText(isRu()
-                    ? "Вступите в официальный канал https://t.me/HerDlz10 — там выходят обновления, значки из облака Firebase и новости.\n\nРазработчик: @dlz10"
-                    : "Join the official channel https://t.me/HerDlz10 for updates, Firebase cloud badges, and announcements.\n\nDeveloper: @dlz10");
+                    ? "Вступите в официальный канал https://t.me/HerDlz10 — там выходят обновления, значки из облака Firebase и новости.\n\nРазработчик: @HerDlz"
+                    : "Join the official channel https://t.me/HerDlz10 for updates, Firebase cloud badges, and announcements.\n\nDeveloper: @HerDlz");
             body.setTextColor(pal.inkMuted);
             body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             body.setGravity(Gravity.CENTER);

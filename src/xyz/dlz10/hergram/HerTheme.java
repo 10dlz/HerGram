@@ -56,18 +56,20 @@ public final class HerTheme {
             "Коралл",
             "Янтарь",
             "Золото",
-            "Моно-графит"
+            "Стекло-серый"
     };
 
     public static final class TonalScheme {
         public final boolean dark;
         public final boolean amoled;
+        public final boolean mono;
         public final int seed;
         public final int bg;
         public final int surface;
         public final int surfaceLow;
         public final int surfaceHigh;
         public final int primary;
+        public final int textAccent;
         public final int onPrimary;
         public final int primaryContainer;
         public final int onPrimaryContainer;
@@ -80,19 +82,21 @@ public final class HerTheme {
         public final int outBubbleSelected;
         public final int inBubble;
 
-        TonalScheme(boolean dark, boolean amoled, int seed, int bg, int surface, int surfaceLow, int surfaceHigh,
-                    int primary, int onPrimary, int primaryContainer, int onPrimaryContainer,
+        TonalScheme(boolean dark, boolean amoled, boolean mono, int seed, int bg, int surface, int surfaceLow, int surfaceHigh,
+                    int primary, int textAccent, int onPrimary, int primaryContainer, int onPrimaryContainer,
                     int secondaryContainer, int onSecondaryContainer,
                     int ink, int inkMuted, int outline,
                     int outBubble, int outBubbleSelected, int inBubble) {
             this.dark = dark;
             this.amoled = amoled;
+            this.mono = mono;
             this.seed = seed;
             this.bg = bg;
             this.surface = surface;
             this.surfaceLow = surfaceLow;
             this.surfaceHigh = surfaceHigh;
             this.primary = primary;
+            this.textAccent = textAccent;
             this.onPrimary = onPrimary;
             this.primaryContainer = primaryContainer;
             this.onPrimaryContainer = onPrimaryContainer;
@@ -187,11 +191,11 @@ public final class HerTheme {
     public static TonalScheme buildScheme(int seed, boolean dark, boolean amoled, int contrast, int bubbleTint) {
         float[] hsl = new float[3];
         ColorUtils.colorToHSL(seed, hsl);
-        float h = hsl[0];
-        boolean isMono = hsl[1] < 0.14f;
+        boolean isMono = hsl[1] < 0.14f || hsl[2] > 0.88f || hsl[2] < 0.08f;
+        float h = isMono ? 222f : hsl[0];
         float satBoost = contrast == 0 ? 0.72f : (contrast == 2 ? 1.25f : 1.0f);
-        float baseSat = isMono ? 0.06f : clamp(hsl[1] * satBoost, 0.28f, 0.88f);
-        float neutralSat = isMono ? 0.03f : clamp(baseSat * 0.22f, 0.06f, 0.20f);
+        float baseSat = isMono ? 0.08f : clamp(hsl[1] * satBoost, 0.28f, 0.88f);
+        float neutralSat = isMono ? 0.05f : clamp(baseSat * 0.22f, 0.06f, 0.20f);
 
         float bubbleRatioDark = bubbleTint == 0 ? 0.28f : (bubbleTint == 2 ? 0.68f : 0.46f);
         float bubbleRatioLight = bubbleTint == 0 ? 0.14f : (bubbleTint == 2 ? 0.36f : 0.24f);
@@ -199,25 +203,36 @@ public final class HerTheme {
         if (dark) {
             int bg = amoled ? 0xFF000000 : hslColor(h, neutralSat, 0.075f);
             int surfaceLow = amoled ? 0xFF0A0A0E : hslColor(h, neutralSat, 0.105f);
-            int surface = amoled ? 0xFF121218 : hslColor(h, neutralSat, 0.135f);
-            int surfaceHigh = amoled ? 0xFF1C1C25 : hslColor(h, neutralSat * 1.15f, 0.185f);
+            int surface = amoled ? 0xFF111218 : hslColor(h, neutralSat, 0.135f);
+            int surfaceHigh = amoled ? 0xFF1B1D25 : hslColor(h, neutralSat * 1.15f, 0.185f);
 
-            int primary = hslColor(h, isMono ? 0.05f : clamp(baseSat * 1.05f, 0.42f, 0.92f), isMono ? 0.84f : (contrast == 2 ? 0.80f : 0.83f));
-            int onPrimary = hslColor(h, isMono ? 0.05f : clamp(baseSat * 0.85f, 0.30f, 0.75f), 0.18f);
-            int primaryContainer = hslColor(h, isMono ? 0.06f : clamp(baseSat * 0.78f, 0.26f, 0.68f), 0.28f);
-            int onPrimaryContainer = hslColor(h, isMono ? 0.04f : clamp(baseSat * 0.90f, 0.35f, 0.90f), 0.92f);
+            int primary = isMono
+                    ? hslColor(222f, 0.10f, contrast == 2 ? 0.34f : 0.28f)
+                    : hslColor(h, clamp(baseSat * 1.05f, 0.42f, 0.92f), contrast == 2 ? 0.80f : 0.83f);
+            int textAccent = isMono ? hslColor(222f, 0.10f, 0.84f) : primary;
+            int onPrimary = isMono
+                    ? 0xFFF3F5FA
+                    : hslColor(h, clamp(baseSat * 0.85f, 0.30f, 0.75f), 0.18f);
+            int primaryContainer = isMono
+                    ? hslColor(222f, 0.10f, 0.19f)
+                    : hslColor(h, clamp(baseSat * 0.78f, 0.26f, 0.68f), 0.28f);
+            int onPrimaryContainer = isMono
+                    ? 0xFFE9ECF4
+                    : hslColor(h, clamp(baseSat * 0.90f, 0.35f, 0.90f), 0.92f);
             int secondaryContainer = hslColor(h, neutralSat * 1.35f, amoled ? 0.17f : 0.23f);
             int onSecondaryContainer = hslColor(h, neutralSat, 0.91f);
             int ink = hslColor(h, neutralSat * 0.45f, 0.94f);
             int inkMuted = hslColor(h, neutralSat * 0.65f, 0.68f);
-            int outline = hslColor(h, neutralSat * 0.9f, amoled ? 0.22f : 0.28f);
+            int outline = hslColor(h, neutralSat * 0.9f, amoled ? 0.24f : 0.30f);
 
-            int outBubble = ColorUtils.blendARGB(amoled ? 0xFF1A1A22 : surfaceHigh, primaryContainer, clamp(bubbleRatioDark + 0.25f, 0.35f, 0.95f));
-            int outBubbleSel = ColorUtils.blendARGB(outBubble, primary, 0.22f);
-            int inBubble = amoled ? 0xFF14141B : surface;
+            int outBubble = isMono
+                    ? (amoled ? 0xFF21242D : 0xFF282B36)
+                    : ColorUtils.blendARGB(amoled ? 0xFF1A1A22 : surfaceHigh, primaryContainer, clamp(bubbleRatioDark + 0.25f, 0.35f, 0.95f));
+            int outBubbleSel = ColorUtils.blendARGB(outBubble, textAccent, 0.22f);
+            int inBubble = amoled ? 0xFF14151C : surface;
 
-            return new TonalScheme(true, amoled, seed, bg, surface, surfaceLow, surfaceHigh,
-                    primary, onPrimary, primaryContainer, onPrimaryContainer,
+            return new TonalScheme(true, amoled, isMono, seed, bg, surface, surfaceLow, surfaceHigh,
+                    primary, textAccent, onPrimary, primaryContainer, onPrimaryContainer,
                     secondaryContainer, onSecondaryContainer,
                     ink, inkMuted, outline, outBubble, outBubbleSel, inBubble);
         } else {
@@ -226,10 +241,17 @@ public final class HerTheme {
             int surface = 0xFFFFFFFF;
             int surfaceHigh = hslColor(h, neutralSat * 1.15f, 0.925f);
 
-            int primary = hslColor(h, isMono ? 0.06f : clamp(baseSat * 1.05f, 0.36f, 0.84f), isMono ? 0.32f : (contrast == 2 ? 0.40f : 0.44f));
+            int primary = isMono
+                    ? hslColor(222f, 0.10f, 0.32f)
+                    : hslColor(h, clamp(baseSat * 1.05f, 0.36f, 0.84f), contrast == 2 ? 0.40f : 0.44f);
+            int textAccent = primary;
             int onPrimary = 0xFFFFFFFF;
-            int primaryContainer = hslColor(h, isMono ? 0.06f : clamp(baseSat * 0.92f, 0.32f, 0.86f), 0.90f);
-            int onPrimaryContainer = hslColor(h, isMono ? 0.08f : clamp(baseSat * 0.90f, 0.32f, 0.80f), 0.18f);
+            int primaryContainer = isMono
+                    ? hslColor(222f, 0.08f, 0.89f)
+                    : hslColor(h, clamp(baseSat * 0.92f, 0.32f, 0.86f), 0.90f);
+            int onPrimaryContainer = isMono
+                    ? 0xFF1C1F26
+                    : hslColor(h, clamp(baseSat * 0.90f, 0.32f, 0.80f), 0.18f);
             int secondaryContainer = hslColor(h, neutralSat * 1.25f, 0.91f);
             int onSecondaryContainer = hslColor(h, neutralSat, 0.18f);
             int ink = hslColor(h, neutralSat * 0.6f, 0.12f);
@@ -240,8 +262,8 @@ public final class HerTheme {
             int outBubbleSel = ColorUtils.blendARGB(outBubble, primary, 0.18f);
             int inBubble = 0xFFFFFFFF;
 
-            return new TonalScheme(false, false, seed, bg, surface, surfaceLow, surfaceHigh,
-                    primary, onPrimary, primaryContainer, onPrimaryContainer,
+            return new TonalScheme(false, false, isMono, seed, bg, surface, surfaceLow, surfaceHigh,
+                    primary, textAccent, onPrimary, primaryContainer, onPrimaryContainer,
                     secondaryContainer, onSecondaryContainer,
                     ink, inkMuted, outline, outBubble, outBubbleSel, inBubble);
         }
@@ -264,26 +286,42 @@ public final class HerTheme {
         }
         final TonalScheme s = scheme();
 
-        if (key == Theme.key_actionBarDefault
-                || key == Theme.key_chats_actionBackground
+        if (key == Theme.key_actionBarDefault) {
+            return s.dark ? (s.amoled ? 0xFF000000 : s.surfaceLow) : s.surface;
+        }
+        if (key == Theme.key_actionBarDefaultTitle
+                || key == Theme.key_actionBarDefaultIcon) {
+            return s.ink;
+        }
+        if (key == Theme.key_profile_actionBackground) {
+            return s.dark ? (s.amoled ? 0xFF20222A : s.surfaceHigh) : s.surfaceHigh;
+        }
+        if (key == Theme.key_profile_actionPressedBackground) {
+            return ColorUtils.blendARGB(s.surfaceHigh, s.textAccent, 0.24f);
+        }
+        if (key == Theme.key_profile_actionIcon) {
+            return s.ink;
+        }
+        if (key == Theme.key_chats_actionBackground
                 || key == Theme.key_chats_actionPressedBackground
                 || key == Theme.key_switchTrackChecked
                 || key == Theme.key_checkboxSquareCheck
                 || key == Theme.key_checkboxSquareBackground
                 || key == Theme.key_featuredStickers_addButton
-                || key == Theme.key_profile_actionBackground
-                || key == Theme.key_windowBackgroundWhiteBlueText
+                || key == Theme.key_chats_unreadCounter
+                || key == Theme.key_telegram_color) {
+            return s.primary;
+        }
+        if (key == Theme.key_windowBackgroundWhiteBlueText
                 || key == Theme.key_windowBackgroundWhiteBlueText2
                 || key == Theme.key_windowBackgroundWhiteBlueText4
                 || key == Theme.key_windowBackgroundWhiteValueText
                 || key == Theme.key_windowBackgroundWhiteBlueHeader
                 || key == Theme.key_chats_nameArchived
-                || key == Theme.key_chats_unreadCounter
                 || key == Theme.key_avatar_actionBarSelectorBlue
                 || key == Theme.key_glass_tabSelected
-                || key == Theme.key_glass_tabSelectedText
-                || key == Theme.key_telegram_color) {
-            return s.primary;
+                || key == Theme.key_glass_tabSelectedText) {
+            return s.textAccent;
         }
         if (key == Theme.key_windowBackgroundGray) {
             return s.bg;

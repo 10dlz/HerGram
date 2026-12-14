@@ -345,7 +345,7 @@ public final class HerAntiDelete {
                     metaText = e.chatTitle + " · " + e.sender;
                 }
                 who.setText(metaText);
-                who.setTextColor(pal.accent);
+                who.setTextColor(pal.textAccent);
                 who.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
                 who.setTypeface(AndroidUtilities.bold());
                 who.setSingleLine(true);

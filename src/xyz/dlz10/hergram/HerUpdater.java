@@ -201,7 +201,7 @@ public final class HerUpdater {
 
             TextView archInfo = new TextView(context);
             archInfo.setText("Ваше устройство: " + info.deviceAbiLabel);
-            archInfo.setTextColor(pal.accent);
+            archInfo.setTextColor(pal.textAccent);
             archInfo.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
             archInfo.setTypeface(AndroidUtilities.bold());
             card.addView(archInfo, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));

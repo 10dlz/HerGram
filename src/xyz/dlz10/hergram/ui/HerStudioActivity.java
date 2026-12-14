@@ -228,7 +228,7 @@ public class HerStudioActivity extends HerM3Views.BaseM3Fragment {
 
         TextView v = new TextView(ctx);
         v.setText(val);
-        v.setTextColor(pal.accent);
+        v.setTextColor(pal.textAccent);
         v.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f);
         v.setTypeface(AndroidUtilities.bold());
         box.addView(v);

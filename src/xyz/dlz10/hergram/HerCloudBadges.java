@@ -123,7 +123,7 @@ public final class HerCloudBadges {
                 "HerGram Developer", "Разработчик HerGram",
                 "Created & maintains HerGram.", "Создатель и разработчик HerGram.");
         addPreset(m, "creator", HerDesign.GLYPH_CROWN, HerDesign.CREST_SHIELD, 0xFFF59E0B, 0xFF9333EA,
-                "Project Founder", "Основатель @dlz10",
+                "Project Founder", "Основатель @HerDlz",
                 "Founder of HerGram & @HerDlz10.", "Основатель экосистемы HerMax / HerGram.");
         addPreset(m, "supporter", HerDesign.GLYPH_HEART, HerDesign.CREST_SCALLOP, 0xFFEC4899, 0xFF8B5CF6,
                 "Supporter", "Саппортер HerGram",
@@ -139,12 +139,12 @@ public final class HerCloudBadges {
                 "Verified HerGram profile or community.", "Подтверждённый профиль или канал.");
         addPreset(m, "official", HerDesign.GLYPH_SHIELD_CHECK, HerDesign.CREST_SHIELD, 0xFF5E4AE3, 0xFF9A7DFF,
                 "Official Community", "Официальный чат / канал",
-                "Official partner community verified by @dlz10.", "Официальное сообщество, проверенное @dlz10.");
+                "Official partner community verified by @HerDlz.", "Официальное сообщество, проверенное @HerDlz.");
         addPreset(m, "partner", HerDesign.GLYPH_INFINITY, HerDesign.CREST_HEX, 0xFF6366F1, 0xFFEC4899,
                 "Partner", "Партнёр HerGram",
                 "Official project partner.", "Официальный партнёр проекта.");
         addPreset(m, "friend", HerDesign.GLYPH_CROWN, HerDesign.CREST_SCALLOP, 0xFFC084FC, 0xFF818CF8,
-                "HerGram Friend", "Друг @dlz10",
+                "HerGram Friend", "Друг @HerDlz",
                 "Close friend of the developer.", "Близкий друг разработчика.");
         addPreset(m, "vip", HerDesign.GLYPH_DIAMOND, HerDesign.CREST_HEX, 0xFF0EA5E9, 0xFF8B5CF6,
                 "VIP Status", "VIP статус",
@@ -202,7 +202,7 @@ public final class HerCloudBadges {
                 "Featured channel in HerGram ecosystem.", "Рекомендованный канал HerGram.");
         addPreset(m, "h", HerDesign.GLYPH_H, HerDesign.CREST_SCALLOP, 0xFF633FA8, 0xFF8E6FE6,
                 "HerGram Badge", "Значок HerGram",
-                "Issued by @dlz10.", "Выдан разработчиком @dlz10.");
+                "Issued by @HerDlz.", "Выдан разработчиком @HerDlz.");
 
         CATALOG = Collections.unmodifiableMap(m);
         CATALOG_LIST = Collections.unmodifiableList(new ArrayList<>(m.values()));
@@ -762,7 +762,7 @@ public final class HerCloudBadges {
                     sb.append(allForPeer.get(i).displayTitle());
                 }
                 more.setText(sb.toString());
-                more.setTextColor(pal.accent);
+                more.setTextColor(pal.textAccent);
                 more.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
                 more.setGravity(Gravity.CENTER);
                 more.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
@@ -1146,7 +1146,7 @@ public final class HerCloudBadges {
         hCol.addView(hTitle);
 
         TextView hSub = new TextView(context);
-        hSub.setText("Код от @dlz10 · профиль, группа или канал");
+        hSub.setText("Код от @HerDlz · профиль, группа или канал");
         hSub.setTextColor(pal.inkMuted);
         hSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         hCol.addView(hSub);

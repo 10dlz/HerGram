@@ -440,7 +440,7 @@ public final class HerGlassLens {
             HerDesign.Palette pal = HerDesign.palette();
             boolean minimal = style == HerPrefs.NAV_MINIMAL_NO_PLAQUE;
             bodyPaint.setShader(null);
-            bodyPaint.setColor(ColorUtils.setAlphaComponent(pal.accent, pal.dark ? (minimal ? 56 : 46) : (minimal ? 44 : 34)));
+            bodyPaint.setColor(ColorUtils.setAlphaComponent(pal.textAccent, pal.dark ? (minimal ? 56 : 46) : (minimal ? 44 : 34)));
             canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
             return;
         }
@@ -476,23 +476,24 @@ public final class HerGlassLens {
         canvas.drawRoundRect(shadowRect, currentCornerRadius + AndroidUtilities.dpf2(1.5f), currentCornerRadius + AndroidUtilities.dpf2(1.5f), shadowPaint);
 
         // 2. Clean translucent liquid-glass core tint
+        int glassTint = scheme.mono ? 0xFF1E2430 : scheme.primary;
         int baseGlass = dark
-                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF1A2438, scheme.primary, 0.34f), (int) (118 + 52 * currentBoost))
-                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFFFFFFF, scheme.primary, 0.14f), (int) (206 + 24 * currentBoost));
+                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF141822, glassTint, scheme.mono ? 0.25f : 0.30f), (int) (72 + 58 * currentBoost))
+                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFFFFFFF, glassTint, 0.14f), (int) (198 + 26 * currentBoost));
         bodyPaint.setShader(null);
         bodyPaint.setColor(baseGlass);
         canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
 
-        // 3. Luminous internal liquid glow (the glowing cyan/accent center bloom from the reference video)
-        int coreTint = ColorUtils.blendARGB(scheme.primary, dark ? 0xFF66E5FF : 0xFF8BE8FF, 0.38f);
+        // 3. Luminous internal liquid glow (subtle crystal highlight)
+        int coreTint = ColorUtils.blendARGB(scheme.mono ? 0xFF6FA8FF : scheme.primary, dark ? 0xFF66E5FF : 0xFF8BE8FF, 0.38f);
         float rad = Math.max(lensRect.width(), lensRect.height()) * 0.62f;
         glowPaint.setShader(new RadialGradient(
                 lensRect.centerX(),
                 lensRect.centerY() - lensRect.height() * 0.08f,
                 Math.max(1f, rad),
                 new int[]{
-                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 78 : 54) + (dark ? 82 : 52) * currentBoost)),
-                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 22 : 16) + (dark ? 36 : 24) * currentBoost)),
+                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 48 : 48) + (dark ? 78 : 50) * currentBoost)),
+                        ColorUtils.setAlphaComponent(coreTint, (int) ((dark ? 14 : 14) + (dark ? 32 : 22) * currentBoost)),
                         Color.TRANSPARENT
                 },
                 new float[]{0f, 0.56f, 1f},
@@ -511,22 +512,23 @@ public final class HerGlassLens {
         final HerTheme.TonalScheme scheme = HerTheme.scheme();
 
         // Rich frosted glass well so the magnified icon inside pops cleanly with zero double-image
+        int glassTint = scheme.mono ? 0xFF1B202B : scheme.primary;
         int well = dark
-                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF161D2C, scheme.primary, 0.28f), (int) (188 + 38 * currentBoost))
-                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFF6F9FF, scheme.primary, 0.12f), (int) (226 + 18 * currentBoost));
+                ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFF12161F, glassTint, scheme.mono ? 0.20f : 0.24f), (int) (122 + 56 * currentBoost))
+                : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(0xFFF6F9FF, glassTint, 0.12f), (int) (218 + 20 * currentBoost));
         bodyPaint.setShader(null);
         bodyPaint.setColor(well);
         canvas.drawRoundRect(lensRect, currentCornerRadius, currentCornerRadius, bodyPaint);
 
         // Soft glowing core right behind the magnified icon (just like the reference frames)
-        int glowCol = ColorUtils.blendARGB(scheme.primary, 0xFF5CE6FF, 0.42f);
+        int glowCol = ColorUtils.blendARGB(scheme.mono ? 0xFF6FA8FF : scheme.primary, 0xFF5CE6FF, 0.42f);
         float rad = Math.max(lensRect.width(), lensRect.height()) * 0.56f;
         glowPaint.setShader(new RadialGradient(
                 lensRect.centerX(),
                 lensRect.centerY() - lensRect.height() * 0.10f,
                 Math.max(1f, rad),
                 new int[]{
-                        ColorUtils.setAlphaComponent(glowCol, (int) ((dark ? 95 : 52) + (dark ? 88 : 48) * currentBoost)),
+                        ColorUtils.setAlphaComponent(glowCol, (int) ((dark ? 58 : 48) + (dark ? 82 : 48) * currentBoost)),
                         Color.TRANSPARENT
                 },
                 new float[]{0f, 1f},

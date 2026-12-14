@@ -53,7 +53,7 @@ public final class HerKittyVault {
 
     public static final KittyCard[] CARDS = {
             new KittyCard("hergram_cats/kitty_h_dark.webp", "Хранитель HerGram",
-                    "Главный талисман HerGram от @dlz10. Мурчит при каждом нажатии и присматривает за облаком бейджей.", "#HerGram"),
+                    "Главный талисман HerGram от @HerDlz. Мурчит при каждом нажатии и присматривает за облаком бейджей.", "#HerGram"),
             new KittyCard("hergram_cats/kitty_h_lavender.webp", "Лавандовый Мур",
                     "Отвечает за фиолетовый стиль Material You 3 и мягкие скругления во всех окнах.", "#HerMax"),
             new KittyCard("hergram_cats/kitty_send_purple.webp", "Котик-Почтальон",

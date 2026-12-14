@@ -235,7 +235,7 @@ public final class HerM3Views {
         HerDesign.Palette pal = HerDesign.palette();
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(pal.accent);
+        tv.setTextColor(pal.textAccent);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
         tv.setTypeface(AndroidUtilities.bold());
         tv.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
@@ -423,6 +423,9 @@ public final class HerM3Views {
 
             if (progress < 0.98f) {
                 borderPaint.setColor(ColorUtils.setAlphaComponent(pal.outline, (int) (220 * (1f - progress))));
+                canvas.drawRoundRect(rect, r, r, borderPaint);
+            } else if (pal.dark && ColorUtils.calculateLuminance(pal.accent) < 0.22) {
+                borderPaint.setColor(Color.argb(64, 255, 255, 255));
                 canvas.drawRoundRect(rect, r, r, borderPaint);
             }
 

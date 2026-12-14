@@ -140,16 +140,16 @@ public final class HerPlugins {
     }
 
     private static void seedBuiltIns() {
-        registerBuiltIn("calc_eval", "Калькулятор и Рандом", "@dlz10",
+        registerBuiltIn("calc_eval", "Калькулятор и Рандом", "@HerDlz",
                 "Решает =2+2*15 и /calc (...), а также /roll, /coin, /choose, /8ball, /uuid",
                 "transform", true, "", "");
-        registerBuiltIn("font_studio", "Unicode Шрифты", "@dlz10",
+        registerBuiltIn("font_studio", "Unicode Шрифты", "@HerDlz",
                 "7 стилей текста: /small, /bold, /italic, /mono, /fraktur, /bubble, /wide или постоянный авто-стиль",
                 "transform", true, "", "");
-        registerBuiltIn("fun_transforms", "Текстовая магия", "@dlz10",
+        registerBuiltIn("fun_transforms", "Текстовая магия", "@HerDlz",
                 "Команды /mock (лесенка), /rev (переворот), /zalgo (глитч), /uwu, /vapor",
                 "transform", true, "", "");
-        registerBuiltIn("cipher_vault", "Крипто-Сейф", "@dlz10",
+        registerBuiltIn("cipher_vault", "Крипто-Сейф", "@HerDlz",
                 "Шифровка /b64, /hex, /rot13, /bin при отправке и авто-дешифратор в Инспекторе сообщений",
                 "transform", true, "", "");
 
@@ -165,19 +165,19 @@ public final class HerPlugins {
             macroCfg.put("macros", map);
         } catch (Throwable ignored) {
         }
-        registerBuiltIn("text_macros", "Макросы и Переменные", "@dlz10",
+        registerBuiltIn("text_macros", "Макросы и Переменные", "@HerDlz",
                 "Автозамена сокращений (;;shrug, ;;table...) и переменных %date%, %time% прямо при отправке",
                 "transform", true, "", "", macroCfg);
 
-        registerBuiltIn("ad_blocker", "Анти-Реклама (No Ads)", "@dlz10",
+        registerBuiltIn("ad_blocker", "Анти-Реклама (No Ads)", "@HerDlz",
                 "Полностью скрывает рекламные посты Telegram (Sponsored Messages) в каналах и ботах",
                 "privacy", HerPrefs.noSponsoredAds(), "", "");
 
-        registerBuiltIn("link_armor", "Броня ссылок (CleanLink)", "@dlz10",
+        registerBuiltIn("link_armor", "Броня ссылок (CleanLink)", "@HerDlz",
                 "Вырезает трекеры utm_*, fbclid, yclid, igshid, si= перед переходом",
                 "privacy", HerPrefs.cleanShareLinks(), "", "");
 
-        registerBuiltIn("ghost_stories", "Анонимные истории", "@dlz10",
+        registerBuiltIn("ghost_stories", "Анонимные истории", "@HerDlz",
                 "Просмотр чужих историй без отправки отметки «просмотрено» на сервер",
                 "privacy", HerPrefs.ghostStories(), "", "");
     }
@@ -500,7 +500,7 @@ public final class HerPlugins {
                                 result.add(new PluginEntry(
                                         o.optString("id", "cloud_" + i),
                                         o.optString("name"),
-                                        o.optString("author", "@dlz10"),
+                                        o.optString("author", "@HerDlz"),
                                         o.optString("description", ""),
                                         o.optString("category", "custom_replace"),
                                         false,
@@ -1040,7 +1040,7 @@ public final class HerPlugins {
 
         TextView meta = new TextView(ctx);
         meta.setText("Автор: " + preview.author + " · Тип: " + preview.category);
-        meta.setTextColor(pal.accent);
+        meta.setTextColor(pal.textAccent);
         meta.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         meta.setTypeface(AndroidUtilities.bold());
         card.addView(meta, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 8));
