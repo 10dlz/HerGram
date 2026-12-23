@@ -65,6 +65,7 @@ public final class HerDesign {
     public static final int GLYPH_INFINITY = 23;      // Partner
     public static final int GLYPH_FLAG = 24;          // OG Pioneer
     public static final int GLYPH_FLASK = 25;         // Beta Tester
+    public static final int GLYPH_PLANE = 26;         // HerGram Paper Plane
 
     public static final class Palette {
         public final boolean dark;
@@ -613,6 +614,18 @@ public final class HerDesign {
                     glyphPath.lineTo(cx + unit * 0.36f, cy + unit * 0.34f);
                     glyphPath.lineTo(cx - unit * 0.36f, cy + unit * 0.34f);
                     glyphPath.lineTo(cx - unit * 0.10f, cy - unit * 0.14f);
+                    glyphPath.close();
+                    canvas.drawPath(glyphPath, glyphPaint);
+                    break;
+                }
+                case GLYPH_PLANE: {
+                    glyphPath.reset();
+                    glyphPath.moveTo(cx + unit * 0.399f, cy - unit * 0.399f);
+                    glyphPath.lineTo(cx - unit * 0.430f, cy - unit * 0.087f);
+                    glyphPath.cubicTo(cx - unit * 0.464f, cy - unit * 0.075f, cx - unit * 0.461f, cy - unit * 0.025f, cx - unit * 0.427f, cy - unit * 0.016f);
+                    glyphPath.lineTo(cx - unit * 0.090f, cy + unit * 0.090f);
+                    glyphPath.lineTo(cx + unit * 0.016f, cy + unit * 0.427f);
+                    glyphPath.cubicTo(cx + unit * 0.025f, cy + unit * 0.461f, cx + unit * 0.075f, cy + unit * 0.464f, cx + unit * 0.087f, cy + unit * 0.430f);
                     glyphPath.close();
                     canvas.drawPath(glyphPath, glyphPaint);
                     break;

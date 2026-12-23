@@ -12,19 +12,19 @@ import android.net.Uri;
 public final class HerBrand {
 
     public static final String APP_NAME = "HerGram";
-    public static final String APP_VERSION = "2.4.1";
+    public static final String APP_VERSION = "2.4.2";
     public static final String AUTHOR_HANDLE = "@HerDlz";
     public static final String AUTHOR_URL = "https://t.me/HerDlz";
     public static final String CHANNEL_USERNAME = "HerDlz10";
     public static final String CHANNEL_HANDLE = "@HerDlz10";
     public static final String CHANNEL_URL = "https://t.me/HerDlz10";
-    public static final String STORE_URL = "https://herstore.pages.dev";
+    public static final String STORE_URL = "https://herstore.fun";
     public static final String BADGE_REDEEM_WEB_PREFIX = STORE_URL + "/#hergram-code=";
     public static final String GITHUB_URL = "https://github.com/10dlz/HerGram";
 
     public static final String FIREBASE_RTDB_BASE =
             "https://hermax-app-default-rtdb.europe-west1.firebasedatabase.app/hergram";
-    public static final String PROXY_BADGES_ENDPOINT = STORE_URL + "/api/hergram-badges";
+    public static final String PROXY_BADGES_ENDPOINT = "https://herstore.pages.dev/api/hergram-badges";
     public static final String BADGES_ENDPOINT = FIREBASE_RTDB_BASE + "/badges.json";
     public static final String VMETA_ENDPOINT = FIREBASE_RTDB_BASE + "/vmeta.json";
     public static final String VCLAIMS_ENDPOINT = FIREBASE_RTDB_BASE + "/vclaims.json";

@@ -75,7 +75,7 @@ public final class HerChannelInvite {
             capsule.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
 
             ImageView crest = new ImageView(activity);
-            crest.setImageDrawable(new HerDesign.ScallopCrestDrawable(pal.accent, pal.onAccent, HerDesign.GLYPH_H));
+            crest.setImageDrawable(new HerDesign.ScallopCrestDrawable(pal.accent, pal.onAccent, HerDesign.GLYPH_PLANE));
             capsule.addView(crest, LayoutHelper.createLinear(28, 28, 0, 0, 10, 0));
 
             TextView title = new TextView(activity);
@@ -145,7 +145,7 @@ public final class HerChannelInvite {
             card.setBackground(HerDesign.squircle(pal.surface, 26));
             card.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(18));
 
-            HerDesign.EmblemView emblem = new HerDesign.EmblemView(activity, pal.accent, pal.onAccent, HerDesign.GLYPH_H);
+            HerDesign.EmblemView emblem = new HerDesign.EmblemView(activity, pal.accent, pal.onAccent, HerDesign.GLYPH_PLANE);
             card.addView(emblem, LayoutHelper.createLinear(68, 68, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 14));
             emblem.spin(360f);
 

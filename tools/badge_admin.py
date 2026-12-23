@@ -35,7 +35,7 @@ SECRET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "badge_ad
 FB_CFG_FILE = os.path.expanduser(r"~\.config\configstore\firebase-tools.json")
 
 CHANNEL_URL = "https://t.me/HerDlz10"
-WEB_REDEEM_PREFIX = "https://herstore.pages.dev/#hergram-code="
+WEB_REDEEM_PREFIX = "https://herstore.fun/#hergram-code="
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 # Synced 1-to-1 with xyz.dlz10.hergram.HerCloudBadges.CATALOG

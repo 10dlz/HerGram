@@ -249,7 +249,7 @@ public class HerStudioActivity extends HerM3Views.BaseM3Fragment {
         card.setBackground(HerDesign.squircle(pal.container, 28));
         card.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(18), AndroidUtilities.dp(18), AndroidUtilities.dp(18));
 
-        HerDesign.EmblemView emblem = new HerDesign.EmblemView(ctx, pal.accent, pal.onAccent, HerDesign.GLYPH_H);
+        HerDesign.EmblemView emblem = new HerDesign.EmblemView(ctx, pal.accent, pal.onAccent, HerDesign.GLYPH_PLANE);
         emblem.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             emblem.spin(360f);

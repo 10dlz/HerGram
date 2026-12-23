@@ -31,7 +31,7 @@ except Exception:
     pass
 
 DEFAULT_CHAT_ID = "@HerGramMod"
-DEFAULT_STORE_URL = "https://herstore.pages.dev"
+DEFAULT_STORE_URL = "https://herstore.fun"
 DEFAULT_REPO = "10dlz/HerGram"
 MAX_BOT_FILE_BYTES = 49 * 1024 * 1024  # Telegram official Bot API 50 MB limit
 
